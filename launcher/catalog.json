@@ -1,0 +1,35 @@
+{
+ "about": "Trees that can be added as builds. A tree is cloned into coasting/<name>, built with ./coasting-build.sh <name>, then added in the Builds tab.",
+ "builds": [
+  {
+   "name": "xmem",
+   "title": "VIctory-xmem",
+   "by": "lobomfz",
+   "url": "https://github.com/lobomfz/VIctory-xmem",
+   "branch": "main",
+   "fits": true,
+   "note": "The tree the starred build is made from (commit cd811c1 plus the patches in setup/patches/tree). Its newest main as a build of its own, to compare with the starred one.",
+   "tried": "cd811c1, as the starred build"
+  },
+  {
+   "name": "oguska",
+   "title": "coasting (oguska)",
+   "by": "oguska",
+   "url": "https://github.com/oguska/coasting",
+   "branch": "",
+   "fits": false,
+   "note": "The active continuation of erry's coasting: shader and card fixes, FidelityFX frame generation. Another family than xmem: it wants its own driver patch and start settings, which an added build does not give it yet.",
+   "tried": "read, not run as an added build"
+  },
+  {
+   "name": "coasting",
+   "title": "coasting (erry)",
+   "by": "erry",
+   "url": "https://codeberg.org/erry/coasting",
+   "branch": "sex",
+   "fits": false,
+   "note": "The fork of VIctory-xmem the coasting builds come from. Another family than today's xmem: its own driver patch and start settings.",
+   "tried": "built here with its own launcher, not as an added build"
+  }
+ ]
+}

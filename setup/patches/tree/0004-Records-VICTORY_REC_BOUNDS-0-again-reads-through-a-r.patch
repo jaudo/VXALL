@@ -1,0 +1,71 @@
+From 250567a5210cfcd22beea081cc25681aef32cd8f Mon Sep 17 00:00:00 2001
+From: VXALL setup <vxall@localhost>
+Date: Mon, 30 Nov 2026 12:33:43 +0000
+Subject: [PATCH 4/4] Records: VICTORY_REC_BOUNDS=0 again, reads through a
+ record not kept inside its length
+
+2773fdf took the switch out, so the clamp in Lower::at() always runs: a read
+that reaches the record's length goes to 0xFFFFFFF0 and reads zero. Upstream
+issue 18 (lobomfz/VIctory-xmem) reports characters' faces wrong with the clamp
+and right without it, same executable and save. The clamp stays the default;
+the shader cache keys on the switch only when it is off, so translations made
+with it unset keep their key.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ crates/victory-gpu/src/shader_cache.rs  |  5 +++++
+ crates/victory-shader/src/emit/lower.rs |  3 +++
+ crates/victory-shader/src/emit/mod.rs   | 10 ++++++++++
+ 3 files changed, 18 insertions(+)
+
+diff --git a/crates/victory-gpu/src/shader_cache.rs b/crates/victory-gpu/src/shader_cache.rs
+index 932527e..fad45d7 100644
+--- a/crates/victory-gpu/src/shader_cache.rs
++++ b/crates/victory-gpu/src/shader_cache.rs
+@@ -127,6 +127,11 @@ fn build() -> [u8; 32] {
+         hash.update(&victory_shader::emit::RECORDS_REVISION.to_le_bytes());
+         hash.update(&victory_shader::emit::record_twins().to_le_bytes());
+     }
++    // Only when off, so the translations made before the switch came back
++    // keep their key.
++    if !victory_shader::emit::rec_bounds() {
++        hash.update(b"rec-bounds-off");
++    }
+     *hash.finalize().as_bytes()
+ }
+ 
+diff --git a/crates/victory-shader/src/emit/lower.rs b/crates/victory-shader/src/emit/lower.rs
+index a5285eb..ca05549 100644
+--- a/crates/victory-shader/src/emit/lower.rs
++++ b/crates/victory-shader/src/emit/lower.rs
+@@ -12120,6 +12120,9 @@ impl<'a> Lower<'a> {
+         let Some(len) = len else {
+             return at;
+         };
++        if !super::rec_bounds() {
++            return at;
++        }
+         let reach = self.s.m.i32(bytes.max(1) - 1);
+         let end = self.s.m.bin(c, Bin::Add, off, reach);
+         let inside = self.s.m.cmp(c, pred::IULT, end, len);
+diff --git a/crates/victory-shader/src/emit/mod.rs b/crates/victory-shader/src/emit/mod.rs
+index cf2f7a3..ebfef56 100644
+--- a/crates/victory-shader/src/emit/mod.rs
++++ b/crates/victory-shader/src/emit/mod.rs
+@@ -197,6 +197,16 @@ pub(crate) fn builder_bounds() -> bool {
+ ///   64 the dwords of one console load read by one call for every four
+ ///   (not on unless asked: `127` is every pass with it).
+ ///
++/// Whether a read through a record is kept inside the record's length (one
++/// past it reads zero). `VICTORY_REC_BOUNDS=0`: not kept; the switch 2773fdf
++/// took out, back for lobomfz/VIctory-xmem issue 18 (characters' faces come
++/// out wrong with the clamp). Part of the translation: the shader cache keys
++/// on it when it is off (`victory-gpu`'s does).
++pub fn rec_bounds() -> bool {
++    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
++    *ON.get_or_init(|| !std::env::var_os("VICTORY_REC_BOUNDS").is_some_and(|v| v == "0"))
++}
++
+ /// Part of the translation: the shader cache keys on it (`victory-gpu`'s
+ /// does).
+ pub fn shader_opt() -> u32 {

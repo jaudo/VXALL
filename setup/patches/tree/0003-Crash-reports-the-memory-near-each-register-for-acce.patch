@@ -1,0 +1,170 @@
+From c02b777c020bccd93bd2ae53bcecb1440359d032 Mon Sep 17 00:00:00 2001
+From: VXALL setup <vxall@localhost>
+Date: Mon, 30 Nov 2026 00:02:03 +0000
+Subject: [PATCH 3/4] Crash reports: the memory near each register, for access
+ violations
+
+Two crashes in play (2026-11-29, coast-fsr4) were the title following a
+list kept in the tail of its 128 KiB frame-memory blocks whose node held
+a pointer with the low half zeroed or junk (title image +0x4e9b54a). The
+report gave the registers but not what they pointed at, so an overrun
+could not be told from a node whose memory had been reused. Now the
+first 8 reports list 0x80 bytes each side of every register that holds
+an address of committed memory (not images, not the stack but from rsp
+up), as 64-bit words, read with ReadProcessMemory.
+
+Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>
+---
+ crates/victory-loader/src/crash.rs | 125 +++++++++++++++++++++++++++++
+ 1 file changed, 125 insertions(+)
+
+diff --git a/crates/victory-loader/src/crash.rs b/crates/victory-loader/src/crash.rs
+index 4c53537..b4a0344 100644
+--- a/crates/victory-loader/src/crash.rs
++++ b/crates/victory-loader/src/crash.rs
+@@ -656,6 +656,11 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
+     for (i, pc) in unwind(*context).into_iter().enumerate() {
+         line(format!("  #{i:<2} {}", locate(pc as usize)));
+     }
++    if code == EXCEPTION_ACCESS_VIOLATION
++        && NEAR_LISTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) < NEAR_REPORTS
++    {
++        memory_near(context, &mut line);
++    }
+     if to_file {
+         let said = title_output();
+         eprint!("{said}");
+@@ -674,6 +679,103 @@ unsafe fn report(what: &str, info: *const EXCEPTION_POINTERS, to_file: bool) {
+     }
+ }
+ 
++/// Bytes listed each side of an address a register holds.
++const NEAR: usize = 0x80;
++/// Reports that list the memory near their registers: the first ones only
++/// (threads fault together, each first-chance and again unhandled).
++const NEAR_REPORTS: u32 = 8;
++static NEAR_LISTED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++
++/// For an access violation: the memory each register points at, `NEAR`
++/// bytes each side as 64-bit words, and the stack from `rsp` up. A wild
++/// pointer was read from somewhere, most often from memory another register
++/// still points at (a list node, the object holding the list): what lies
++/// around it tells an overrun (foreign data running into the node) from a
++/// stale node (its memory given to something else) from one field set
++/// wrong. Not listed: pointers into images and, but for `rsp`, into the
++/// stack. Read with `ReadProcessMemory`, which fails where a direct read
++/// would fault.
++fn memory_near(context: &CONTEXT, line: &mut dyn FnMut(String)) {
++    use windows_sys::Win32::System::Diagnostics::Debug::ReadProcessMemory;
++    use windows_sys::Win32::System::Memory::{
++        MEM_COMMIT, MEM_IMAGE, MEM_MAPPED, MEMORY_BASIC_INFORMATION, VirtualQuery,
++    };
++    use windows_sys::Win32::System::Threading::GetCurrentProcess;
++    let (mut low, mut high) = (0, 0);
++    // SAFETY: writes the current thread's stack bounds.
++    unsafe { GetCurrentThreadStackLimits(&mut low, &mut high) };
++    let registers = [
++        ("rsp", context.Rsp),
++        ("rax", context.Rax),
++        ("rbx", context.Rbx),
++        ("rcx", context.Rcx),
++        ("rdx", context.Rdx),
++        ("rsi", context.Rsi),
++        ("rdi", context.Rdi),
++        ("rbp", context.Rbp),
++        ("r8", context.R8),
++        ("r9", context.R9),
++        ("r10", context.R10),
++        ("r11", context.R11),
++        ("r12", context.R12),
++        ("r13", context.R13),
++        ("r14", context.R14),
++        ("r15", context.R15),
++    ];
++    let mut listed: Vec<(usize, usize)> = Vec::new();
++    for (name, value) in registers {
++        let value = value as usize;
++        let (from, to) = if name == "rsp" {
++            (value & !0x1f, (value & !0x1f) + 2 * NEAR)
++        } else if value < 0x10000 || (low..high).contains(&value) {
++            continue;
++        } else {
++            (value.saturating_sub(NEAR) & !0x1f, (value.saturating_add(NEAR + 0x1f)) & !0x1f)
++        };
++        // SAFETY: a zeroed MEMORY_BASIC_INFORMATION is valid.
++        let mut info: MEMORY_BASIC_INFORMATION = unsafe { std::mem::zeroed() };
++        // SAFETY: reads the address space's bookkeeping, not `value` itself.
++        let n = unsafe { VirtualQuery(value as *const _, &mut info, size_of_val(&info)) };
++        if n == 0 || info.State != MEM_COMMIT || info.Type == MEM_IMAGE {
++            continue;
++        }
++        if listed.iter().any(|&(a, b)| from >= a && to <= b) {
++            line(format!("  {name} {value:#x}: listed above"));
++            continue;
++        }
++        line(format!(
++            "  {name} {value:#x}: {}, {} memory from {:#x}",
++            memory_at(value),
++            if info.Type == MEM_MAPPED { "mapped" } else { "private" },
++            info.AllocationBase as usize
++        ));
++        for row in (from..to).step_by(0x20) {
++            let mut words = [0u64; 4];
++            let mut got = 0;
++            // SAFETY: reads this process's memory into `words`, 32 bytes;
++            // fails, not faults, where the memory cannot be read.
++            let read = unsafe {
++                ReadProcessMemory(
++                    GetCurrentProcess(),
++                    row as *const _,
++                    words.as_mut_ptr().cast(),
++                    size_of_val(&words),
++                    &mut got,
++                )
++            };
++            if read == 0 || got != size_of_val(&words) {
++                line(format!("    {row:#x}: not readable"));
++                continue;
++            }
++            line(format!(
++                "    {row:#x}: {:016x} {:016x} {:016x} {:016x}",
++                words[0], words[1], words[2], words[3]
++            ));
++        }
++        listed.push((from, to));
++    }
++}
++
+ /// Return addresses of the faulting thread's frames, from the faulting
+ /// instruction up, by the unwind data of each image (the Windows loader
+ /// registered it for title images too). Code without unwind data (our
+@@ -812,6 +914,29 @@ mod tests {
+         EXCEPTION_RECORD, RtlCaptureContext, RtlCaptureStackBackTrace,
+     };
+ 
++    /// The listing shows the words around the address a register holds, and
++    /// leaves out registers that hold no address.
++    #[test]
++    fn memory_near_lists_what_a_register_points_at() {
++        let words: Vec<u64> = (0..64).map(|i| 0x1111_0000_0000_0000 + i).collect();
++        let at = words.as_ptr() as usize + 32 * 8;
++        // SAFETY: a zeroed CONTEXT is valid.
++        let mut context: CONTEXT = unsafe { std::mem::zeroed() };
++        context.R15 = at as u64;
++        context.Rdi = at as u64 + 8;
++        context.Rcx = 0x1000;
++        let mut lines = Vec::new();
++        memory_near(&context, &mut |l| lines.push(l));
++        let text = lines.join("\n");
++        // In the registers' order: rdi first, r15's memory is within it.
++        assert!(text.contains(&format!("rdi {:#x}: read-write, private memory", at + 8)), "{text}");
++        for i in [32 - 15, 32, 32 + 16] {
++            assert!(text.contains(&format!("{:016x}", 0x1111_0000_0000_0000u64 + i)), "{text}");
++        }
++        assert!(text.contains(&format!("r15 {at:#x}: listed above")), "{text}");
++        assert!(!text.contains("rcx") && !text.contains("rsp"), "{text}");
++    }
++
+     /// What [`capture_frames`] saw: our [`unwind`], then the system's walk.
+     type Captured = (Vec<u64>, Vec<usize>);
+ 

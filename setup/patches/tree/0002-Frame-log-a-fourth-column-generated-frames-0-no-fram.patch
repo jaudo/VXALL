@@ -1,0 +1,106 @@
+From 122c7902aee987bf702018fa58282352b8945e3d Mon Sep 17 00:00:00 2001
+From: VXALL setup <vxall@localhost>
+Date: Sun, 29 Nov 2026 11:43:20 +0000
+Subject: [PATCH 2/4] Frame log: a fourth column, generated frames (0: no frame
+ generation here)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ crates/victory-gpu/src/frame_log.rs | 33 +++++++++++++++++------------
+ crates/victory-gpu/src/host.rs      |  3 ++-
+ 2 files changed, 22 insertions(+), 14 deletions(-)
+
+diff --git a/crates/victory-gpu/src/frame_log.rs b/crates/victory-gpu/src/frame_log.rs
+index ad6e55d..ca22d8b 100644
+--- a/crates/victory-gpu/src/frame_log.rs
++++ b/crates/victory-gpu/src/frame_log.rs
+@@ -1,6 +1,7 @@
+ //! Per-frame times for long play sessions: with `VICTORY_FRAME_LOG=<path>`,
+-//! one line per title frame presented, "seconds,ms,draws" (seconds since the
+-//! first frame, the time since the frame before, the draws made for it).
++//! one line per title frame presented, "seconds,ms,draws,generated" (seconds
++//! since the first frame, the time since the frame before, the draws made for
++//! it, the frames frame generation showed since the frame before).
+ //! The presenting thread only keeps the numbers; the meter's thread writes
+ //! them, once a second.
+ 
+@@ -17,8 +18,8 @@ fn out() -> Option<&'static Out> {
+         match std::fs::File::create(&path) {
+             Ok(file) => {
+                 let mut out = std::io::BufWriter::with_capacity(1 << 16, file);
+-                let _ = writeln!(out, "seconds,ms,draws");
+-                tracing::info!(?path, "frame log: a line per frame presented (seconds, ms, draws)");
++                let _ = writeln!(out, "seconds,ms,draws,generated");
++                tracing::info!(?path, "frame log: a line per frame presented (seconds, ms, draws, generated)");
+                 Some(Mutex::new(out))
+             }
+             Err(error) => {
+@@ -34,39 +35,45 @@ pub(crate) struct Frames {
+     start: Option<Instant>,
+     last: Option<Instant>,
+     drawn: u64,
+-    rows: Vec<(f64, f32, u32)>,
++    generated: u64,
++    rows: Vec<Row>,
+ }
+ 
++pub(crate) type Row = (f64, f32, u32, u32);
++
+ impl Frames {
+     /// Only with `VICTORY_FRAME_LOG` set.
+     pub(crate) fn new() -> Option<Frames> {
+-        out().map(|_| Frames { start: None, last: None, drawn: 0, rows: Vec::with_capacity(256) })
++        out().map(|_| Frames { start: None, last: None, drawn: 0, generated: 0, rows: Vec::with_capacity(256) })
+     }
+ 
+-    /// A frame presented; `drawn` is the count of draws made so far.
+-    pub(crate) fn frame(&mut self, drawn: u64) {
++    /// A frame presented; `drawn` is the count of draws made so far,
++    /// `generated` the count of frames generated so far.
++    pub(crate) fn frame(&mut self, drawn: u64, generated: u64) {
+         let now = Instant::now();
+         let start = *self.start.get_or_insert(now);
+         if let Some(last) = self.last {
+             let ms = now.saturating_duration_since(last).as_secs_f64() * 1e3;
+             let draws = drawn.saturating_sub(self.drawn).min(u64::from(u32::MAX)) as u32;
+-            self.rows.push((now.saturating_duration_since(start).as_secs_f64(), ms as f32, draws));
++            let made = generated.saturating_sub(self.generated).min(u64::from(u32::MAX)) as u32;
++            self.rows.push((now.saturating_duration_since(start).as_secs_f64(), ms as f32, draws, made));
+         }
+         self.last = Some(now);
+         self.drawn = drawn;
++        self.generated = generated;
+     }
+ 
+-    pub(crate) fn take(&mut self) -> Vec<(f64, f32, u32)> {
++    pub(crate) fn take(&mut self) -> Vec<Row> {
+         std::mem::take(&mut self.rows)
+     }
+ }
+ 
+ /// Writes the frames kept (on the meter's thread).
+-pub(crate) fn write(rows: Vec<(f64, f32, u32)>) {
++pub(crate) fn write(rows: Vec<Row>) {
+     let Some(out) = out() else { return };
+     let mut out = out.lock().unwrap_or_else(|e| e.into_inner());
+-    for (seconds, ms, draws) in rows {
+-        let _ = writeln!(out, "{seconds:.3},{ms:.2},{draws}");
++    for (seconds, ms, draws, generated) in rows {
++        let _ = writeln!(out, "{seconds:.3},{ms:.2},{draws},{generated}");
+     }
+     let _ = out.flush();
+ }
+diff --git a/crates/victory-gpu/src/host.rs b/crates/victory-gpu/src/host.rs
+index 6b8278e..f8a5399 100644
+--- a/crates/victory-gpu/src/host.rs
++++ b/crates/victory-gpu/src/host.rs
+@@ -7059,7 +7059,8 @@ impl Meter {
+             self.copy_stats_frames += 1;
+         }
+         if let Some(log) = &mut self.frame_log {
+-            log.frame(crate::draw::drawn());
++            // No frame generation in this tree.
++            log.frame(crate::draw::drawn(), 0);
+         }
+         let elapsed = self.since.elapsed();
+         if elapsed < std::time::Duration::from_secs(1) {

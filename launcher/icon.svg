@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- The app's icon: the night street map of the window, with its route and pin. Drawn for this app. -->
+  <defs>
+    <linearGradient id="night" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a202c"/>
+      <stop offset="1" stop-color="#090b10"/>
+    </linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17454f"/>
+      <stop offset="1" stop-color="#0c1d24"/>
+    </linearGradient>
+    <linearGradient id="route" gradientUnits="userSpaceOnUse" x1="40" y1="196" x2="186" y2="70">
+      <stop offset="0" stop-color="#ff5a2e"/>
+      <stop offset="1" stop-color="#ffb86b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.74" cy="0.26" r="0.6">
+      <stop offset="0" stop-color="#ff6b3d" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#ff6b3d" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="tile">
+      <rect x="16" y="16" width="224" height="224" rx="52"/>
+    </clipPath>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#night)"/>
+  <g clip-path="url(#tile)">
+    <g transform="rotate(-18 128 128)" stroke="#fff" fill="none">
+      <path d="M-40 44H300M-40 100H300M-40 156H300M-40 212H300M-40 268H300" stroke-opacity="0.1" stroke-width="3"/>
+      <path d="M12 -40V300M68 -40V300M124 -40V300M180 -40V300M236 -40V300" stroke-opacity="0.1" stroke-width="3"/>
+    </g>
+    <path d="M0 150C40 140 62 168 88 196S124 236 170 246V256H0Z" fill="url(#sea)"/>
+    <path d="M0 150C40 140 62 168 88 196S124 236 170 246" fill="none" stroke="#3fd0c0" stroke-opacity="0.75" stroke-width="3"/>
+    <rect x="16" y="16" width="224" height="224" fill="url(#glow)"/>
+    <path d="M40 196L112 172L98 130L186 70" fill="none" stroke="url(#route)" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="186" cy="70" r="27" fill="#ffb86b" fill-opacity="0.22"/>
+    <circle cx="186" cy="70" r="17" fill="#ffb86b"/>
+    <circle cx="186" cy="70" r="6.5" fill="#1c0b05"/>
+  </g>
+  <rect x="16.75" y="16.75" width="222.500" height="222.500" rx="51.250" fill="none" stroke="#fff" stroke-opacity="0.14" stroke-width="1.5"/>
+</svg>

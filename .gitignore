@@ -1,0 +1,14 @@
+# What the setup and the game make beside the scripts: none of it is tracked.
+/coasting/
+/proton-prefix/
+/game
+/victory-data/*
+!/victory-data/toolchain/
+/victory-data/toolchain/*
+!/victory-data/toolchain/env.sh
+# Your own name and pictures for the app.
+/launcher/brand/
+# A token file kept beside the copy for pushing: never tracked.
+pat.txt
+node_modules/
+__pycache__/
