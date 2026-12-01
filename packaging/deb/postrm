@@ -1,0 +1,8 @@
+#!/bin/sh
+# Unloads the AppArmor profile when the package goes. The folder with your
+# setup, caches and sessions (vxall --folder) is yours and is never touched.
+set -e
+if [ "$1" = remove ] && [ -f /etc/apparmor.d/vxall ] && command -v apparmor_parser >/dev/null 2>&1; then
+  apparmor_parser -R /etc/apparmor.d/vxall 2>/dev/null || true
+fi
+exit 0

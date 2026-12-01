@@ -1,0 +1,8 @@
+#!/bin/sh
+# Loads the AppArmor profile, so the window works without a restart.
+set -e
+if [ "$1" = configure ] && [ -d /sys/kernel/security/apparmor ] && command -v apparmor_parser >/dev/null 2>&1; then
+  apparmor_parser -r -T -W /etc/apparmor.d/vxall ||
+    echo "vxall: the AppArmor profile was not loaded; by hand: sudo apparmor_parser -r /etc/apparmor.d/vxall" >&2
+fi
+exit 0

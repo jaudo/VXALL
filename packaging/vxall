@@ -1,0 +1,72 @@
+#!/bin/sh
+# VXALL: the command of the vxall package.
+#
+#   vxall                     the launcher window
+#   vxall setup ARGS          setup/setup.sh ARGS in your VXALL folder
+#                             (check, packages, all /path/to/your/dump, ...)
+#   vxall run SCRIPT ARGS     a script of that folder, as in
+#                             vxall run coast-main.sh shaders
+#   vxall --folder            prints the folder
+#
+# The program's files are in /usr/share/vxall/tree and nobody but root can
+# change them. Everything the setup downloads and builds, the game's caches
+# and your sessions need a folder of yours, so the files are copied into one
+# (and copied again after the package is updated; what the setup and the game
+# made there is not touched). The folder, first that is set:
+#   VXALL_HOME=/full/path
+#   the first line of ~/.config/vxall/folder
+#   ~/.local/share/vxall
+# The setup needs about 7 GB there and the game's caches 6 to 17 GB more:
+# name a folder on a roomy drive before the first start if home is small.
+# A folder that is a git clone of the repository is used as it is.
+set -eu
+
+SHARE="${VXALL_SHARE:-/usr/share/vxall}"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/vxall/folder"
+if [ -n "${VXALL_HOME:-}" ]; then
+  ROOT="$VXALL_HOME"
+elif [ -s "$CONF" ]; then
+  ROOT="$(head -n 1 "$CONF")"
+else
+  ROOT="${XDG_DATA_HOME:-$HOME/.local/share}/vxall"
+fi
+case "$ROOT" in
+  /*) ;;
+  *) echo "vxall: the folder must be a full path, not \"$ROOT\"" >&2; exit 2 ;;
+esac
+
+WANT="$(cat "$SHARE/version")"
+if [ ! -d "$ROOT/.git" ] && [ "$(cat "$ROOT/.vxall-version" 2>/dev/null || true)" != "$WANT" ]; then
+  mkdir -p "$ROOT"
+  # Files of the version before that this one no longer has.
+  if [ -f "$ROOT/.vxall-files" ]; then
+    while IFS= read -r f; do
+      case "$f" in ""|/*|*..*) continue ;; esac
+      [ -e "$SHARE/tree/$f" ] || rm -f "$ROOT/$f"
+    done < "$ROOT/.vxall-files"
+  fi
+  cp -R --preserve=mode,timestamps "$SHARE/tree/." "$ROOT/"
+  cp "$SHARE/files" "$ROOT/.vxall-files"
+  printf '%s\n' "$WANT" > "$ROOT/.vxall-version"
+fi
+
+case "${1:-}" in
+  --folder)
+    printf '%s\n' "$ROOT"
+    exit 0 ;;
+  setup)
+    shift
+    cd "$ROOT"
+    exec "$ROOT/setup/setup.sh" "$@" ;;
+  run)
+    shift
+    case "${1:-}" in
+      ""|*/*) echo "vxall run: name a script of $ROOT, as in: vxall run coast-main.sh shaders" >&2; exit 2 ;;
+    esac
+    [ -x "$ROOT/$1" ] || { echo "vxall run: no script $ROOT/$1" >&2; exit 2; }
+    script="$ROOT/$1"
+    shift
+    cd "$ROOT"
+    exec "$script" "$@" ;;
+esac
+exec /usr/bin/python3 "$ROOT/launcher/app.py" "$@"

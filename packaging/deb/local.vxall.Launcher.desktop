@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=VXALL
+GenericName=Game launcher
+Comment=Start the game with the chosen build and settings
+Exec=vxall
+TryExec=vxall
+Icon=local.vxall.Launcher
+Terminal=false
+Categories=Game;
+StartupNotify=true
+StartupWMClass=local.vxall.Launcher

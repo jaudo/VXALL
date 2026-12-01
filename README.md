@@ -32,6 +32,8 @@ starred build plays at about 35 fps at 1080p (bench, ray tracing off).
 - Other cards, processors and distributions were not tried.
 - In the window, "Add a build" was checked with stand-in folders and off
   screen; no added build has been played yet.
+- The package was built and checked unpacked, and its dependencies resolve
+  on that machine; it has not been installed on a clean system yet.
 
 Reports of what happens elsewhere are welcome.
 
@@ -43,11 +45,49 @@ Reports of what happens elsewhere are welcome.
 | Card | AMD Radeon on the kernel's `amdgpu` driver |
 | The title | your own dump: the folder that holds `shaders.rpf` and `game_scarlett_master.exe` |
 | Disk | about 7 GB for the setup, then about 6 to 17 GB of caches made by the game |
-| sudo | twice, by you: one `apt install` line, and one AppArmor profile for the window |
+| sudo | once with the package (`apt install`); from a clone twice: packages, and one AppArmor profile for the window |
 
 ## Install
 
-### 1. The setup
+There are two ways; both end with the same folder of scripts and the same
+window. The package is the short one.
+
+### With the package (Ubuntu 24.04)
+
+Download `vxall_0.4.0-1_all.deb` from the
+[releases](https://github.com/jaudo/VXALL/releases), then:
+
+```sh
+sudo apt install ./vxall_0.4.0-1_all.deb
+vxall setup check                       # what is here and what is missing; changes nothing
+vxall setup all /path/to/your/dump      # downloads and builds the setup, in stages
+vxall run coast-main.sh shaders         # once: translates the title's shaders (no window)
+vxall run coast-main.sh prepare         # once: builds every pipeline (no window, several GB)
+```
+
+Then start **VXALL** from the app grid, or `vxall` in a terminal.
+
+- The package installs what the window needs, the compilers and headers the
+  setup builds with (`--no-install-recommends` leaves them out),
+  the entry in the app grid, and an AppArmor profile, `/etc/apparmor.d/vxall`.
+  The profile does for this app what Ubuntu's own `/etc/apparmor.d/epiphany`
+  does for its browser: it gives the program a name and allows it user
+  namespaces, which WebKit needs for the sandbox its page runs in.
+- The setup, the caches and your sessions need a folder of yours:
+  `~/.local/share/vxall`, or the full path in the first line of
+  `~/.config/vxall/folder` when home is too small (about 7 GB for the setup,
+  6 to 17 GB of caches). `vxall --folder` prints it. Where the rest of this
+  page says `./coast-main.sh` or `setup/setup.sh`, that is inside this
+  folder, or `vxall run coast-main.sh` and `vxall setup`.
+- `sudo apt remove vxall` takes the program out (`purge` also the profile's
+  file). The folder stays: delete it yourself to free the room.
+
+What the setup downloads and builds is described under "From a clone" below
+and in [setup/SETUP.md](setup/SETUP.md).
+
+### From a clone
+
+#### 1. The setup
 
 ```sh
 git clone https://github.com/jaudo/VXALL vxall && cd vxall
@@ -68,10 +108,10 @@ how to undo it: [setup/SETUP.md](setup/SETUP.md).
 
 After it, `./coast-main.sh` starts the game without the window.
 
-### 2. The window
+#### 2. The window
 
 ```sh
-sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 gir1.2-gtk-3.0
+sudo apt install python3-gi python3-cairo gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-webkit-6.0 gir1.2-gtk-3.0
 launcher/install.sh
 ```
 
@@ -151,7 +191,8 @@ a tree that needs another driver patch may not start.
 ### Your own name and pictures
 
 The app's name, icon and artwork come from an optional folder
-`launcher/brand/`, which this repository does not have:
+`launcher/brand/`, which this repository does not have (for the install from
+a clone; the package always installs as VXALL):
 
 | File | |
 |---|---|
@@ -177,6 +218,8 @@ Run `launcher/install.sh` again after adding it. A picture at
   command; it needs a built tree) and `launcher/app.py --selfcheck`.
   `launcher/app.py --dry-run` opens the window with a Play that only prints
   the command; `launcher/app.py --serve 8791` serves the page to a browser.
+- `packaging/build-deb.sh` makes the package from the folder's files
+  (`dpkg-deb` only, no root); `packaging/vxall` is its command.
 
 ## Thanks
 

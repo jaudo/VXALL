@@ -1,0 +1,12 @@
+VXALL: VIctory xmem AMD Linux Launcher
+Source: https://github.com/jaudo/VXALL
+
+Files: setup/patches/*
+ Changes to VIctory-xmem (https://github.com/lobomfz/VIctory-xmem) and to
+ Wine's server (from https://github.com/FiveNine/victory-proton), under the
+ GNU General Public License version 3 like the sources they change. On a
+ Debian system its text is in /usr/share/common-licenses/GPL-3.
+
+Files: everything else
+ Copyright the VXALL authors. See the repository for the licence that
+ applies to the version you have: README.md, "Licence".

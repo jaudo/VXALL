@@ -1,0 +1,13 @@
+# Lets the VXALL launcher window (WebKit) make the sandbox its page runs in.
+# Like Ubuntu's own /etc/apparmor.d/epiphany, this profile allows everything
+# and only gives the program a name, with user namespaces besides.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile vxall /usr/bin/vxall flags=(unconfined) {
+  userns,
+
+  # Site-specific additions and overrides. See local/README for details.
+  include if exists <local/vxall>
+}

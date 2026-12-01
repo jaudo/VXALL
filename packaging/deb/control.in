@@ -1,0 +1,21 @@
+Package: vxall
+Version: @VERSION@
+Section: games
+Priority: optional
+Architecture: all
+Maintainer: @MAINTAINER@
+Installed-Size: @SIZE@
+Depends: python3 (>= 3.10), python3-gi, python3-cairo, gir1.2-gtk-4.0, gir1.2-adw-1, gir1.2-webkit-6.0, gir1.2-gtk-3.0, gir1.2-gdkpixbuf-2.0, libx11-6, xdg-utils, bash, coreutils
+Recommends: git, curl, ca-certificates, xz-utils, patch, python3-venv, build-essential, pkg-config, autoconf, flex, bison, gcc-mingw-w64-x86-64-posix, g++-mingw-w64-x86-64-posix, mingw-w64-tools, glslang-tools, libx11-xcb-dev, libxcb1-dev, libxcb-dri3-dev, libxcb-present-dev, libxcb-randr0-dev, libxcb-shm0-dev, libxcb-sync-dev, libxcb-xfixes0-dev, libxcb-keysyms1-dev, libxshmfence-dev, libudev-dev, libpciaccess-dev, libdrm-dev, libzstd-dev, zlib1g-dev, libexpat1-dev, clang-18, llvm-18, libnotify-bin
+Homepage: https://github.com/jaudo/VXALL
+Description: VIctory xmem AMD Linux Launcher
+ A launcher window for the VIctory-xmem emulator on Linux with an AMD Radeon
+ card, with the scripts that set the emulator up and start it.
+ .
+ The package holds no game files and no emulator: "vxall setup" downloads and
+ builds the emulator, its Proton and its Radeon driver into a folder of
+ yours, and you need your own dump of the title.
+ .
+ Depends is what the window needs; Recommends is what the setup builds with
+ (compilers and headers). Install with --no-install-recommends
+ for the window alone.
