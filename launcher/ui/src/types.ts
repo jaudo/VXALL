@@ -27,6 +27,7 @@ export type Choice = {
   rumble: string;
   kbm_pc: boolean;
   skip_intro: boolean;
+  nosam: boolean;
   consoles: Record<string, string>;
 };
 
@@ -54,6 +55,7 @@ export type Offered = {
   rumble: boolean;
   kbm_pc: boolean;
   skip_intro: boolean;
+  nosam: boolean;
 };
 
 export type Facts = { tree: string; built: string | null; commit: string | null; subject: string | null };

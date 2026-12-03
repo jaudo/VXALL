@@ -37,7 +37,7 @@
 #   COASTING_SETTINGS=upstream                             for a tree whose fast paths are no longer
 #       switches (lobomfz/VIctory-xmem 109cdb5, ./coast-latest.sh): none of run.sh's
 #       settings below, only the log, output size, panel and input ones, and its
-#       run.sh's RADV_PERFTEST=nosam
+#       run.sh's RADV_PERFTEST=nosam (NOSAM=0: without it)
 #   VICTORY_NATIVE_INPUT=1 ./victory-play-coasting.sh      coasting's keyboard+mouse mode (grabs the
 #       mouse for mouse-look; F2/F6/` frees it). Off here: the mouse stays free to resize the window.
 #
@@ -116,7 +116,13 @@ if [ "$SETTINGS" = upstream ]; then
     def "VICTORY_$kv"
   done
   def VICTORY_NATIVE_KEYS="$(winpath "$HERE/coasting/$TREE/config/native-keys.default.txt")"
-  case ",${RADV_PERFTEST:-}," in *,nosam,*) ;; *) export RADV_PERFTEST="${RADV_PERFTEST:+$RADV_PERFTEST,}nosam" ;; esac
+  # NOSAM=0: without it (the RDNA3 fork's default there: less flicker on RX 7000).
+  if [ "${NOSAM:-1}" = 0 ]; then
+    RADV_PERFTEST="$(printf %s "${RADV_PERFTEST:-}" | tr , '\n' | /usr/bin/grep -vx nosam | paste -sd, -)"
+    [ -n "$RADV_PERFTEST" ] && export RADV_PERFTEST || unset RADV_PERFTEST
+  else
+    case ",${RADV_PERFTEST:-}," in *,nosam,*) ;; *) export RADV_PERFTEST="${RADV_PERFTEST:+$RADV_PERFTEST,}nosam" ;; esac
+  fi
 else
 for kv in TEXTURE_NO_WAIT=1 RELAY=2 WIDE_BACK=1 CARD_REHASH_RUNS=1 JOIN_COPIES=1 INDIRECT_WINDOW=1 \
           RELAY_COPY=1 CARD_STEPS=2 INDIRECT_BATCH=3 INDIRECT_SIZED=1 MAP_THREADS=1 TITLE_PRIORITIES=0 \

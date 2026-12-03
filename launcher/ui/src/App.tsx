@@ -514,6 +514,14 @@ export function App() {
               <Row title="Keep the session's frame rate" about="A line per frame; the result shows here when the game closes." why={why.session}>
                 <Switch label="Keep the session's frame rate" on={offered.session && choice.session} disabled={!offered.session} onChange={(on) => change({ session: on })} />
               </Row>
+              <h2>Driver</h2>
+              <Row
+                title="Driver work lists in system memory"
+                about="RADV's nosam: the driver keeps its command buffers and uploads in system memory instead of on the card. Upstream turns it on; the RDNA3 fork turns it off for less flicker on RX 7000."
+                why={why.nosam}
+              >
+                <Switch label="Driver work lists in system memory (nosam)" on={offered.nosam && choice.nosam} disabled={!offered.nosam} onChange={(on) => change({ nosam: on })} />
+              </Row>
               <h2>This build</h2>
               <dl className="facts">
                 <dt>Tree</dt>

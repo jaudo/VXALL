@@ -328,7 +328,7 @@ DEFAULTS = {"build": STARRED, "output": "1920x1080", "upscaler": "fsr4", "upscal
             "rt_main": False, "rt_hwrt": False, "rt_next": False, "consoles": dict(CONSOLE_CHOICE),
             "panel": "default", "mouse": False, "fullscreen": False, "prepare": True, "session": True,
             "detail": "own", "dust": "1", "glass": False, "fps_cap": "own", "fg_direct": False, "pad": "xbox",
-            "rumble": "2", "kbm_pc": False, "skip_intro": False}
+            "rumble": "2", "kbm_pc": False, "skip_intro": False, "nosam": True}
 # victory-session.sh's sessions.tsv
 SESSION_COLS = ["session", "profile", "world_min", "low1", "low10", "avg", "median", "top10", "hitches_min",
                 "screen_low10", "screen_avg", "screen_median", "screen_top10", "draws", "errors"]
@@ -390,6 +390,8 @@ def options(choice):
         "fullscreen": build in FULLSCREEN and "fullscreen" not in lacks,
         "prepare": build in PREPARE,
         "session": build in COASTING,
+        # victory-play-coasting.sh's RADV_PERFTEST=nosam for the trees with upstream's settings.
+        "nosam": build in XMEM,
         "detail": build in NEWER,
         "dust": build in NEWER,
         "glass": build in NEWER,
@@ -537,6 +539,8 @@ def reasons(choice, offered=None):
                           else "Only in the coasting and upstream builds.")
     if not offered["session"]:
         why["session"] = "Only in the coasting and upstream builds."
+    if not offered["nosam"]:
+        why["nosam"] = "Only in the upstream VIctory-xmem builds."
     for name in ("detail", "dust", "glass", "fps_cap", "pad", "kbm_pc", "skip_intro"):
         if not offered[name]:
             why[name] = "Only in the latest build."
@@ -660,6 +664,8 @@ def profile(choice, offered, script):
         parts.append("scale" + choice["scale"])
     if offered["prepare"] and not choice["prepare"]:
         parts.append("noprep")
+    if offered["nosam"] and not choice["nosam"]:
+        parts.append("nonosam")
     if offered["detail"] and choice["detail"] != "own":
         parts.append(choice["detail"])
     if offered["glass"] and choice["glass"]:
@@ -769,6 +775,8 @@ def command(choice):
     if build in COASTING:
         if offered["prepare"] and not choice["prepare"]:
             env.update(VICTORY_PREPARE_PIPELINES="0", VICTORY_PREPARE_PASSES="0")
+        if offered["nosam"] and not choice["nosam"]:
+            env["NOSAM"] = "0"
         if not choice["session"]:
             env["VICTORY_SESSION"] = "0"
         else:
@@ -878,6 +886,7 @@ def clean(saved):
         "rumble": [key for key, _ in RUMBLES],
         "kbm_pc": [True, False],
         "skip_intro": [True, False],
+        "nosam": [True, False],
     }
     for name, values in allowed.items():
         # "is": 1 is not True here.
@@ -1342,6 +1351,12 @@ def check_newer():
                                   "VICTORY_FRAME_INTERVAL_MS", "VICTORY_AMBIENT_ALPHA", "VICTORY_LOD_SCALE"}
                | set(GLASS_ENV)):
             problems.append(f"the latest build's settings in {build}")
+    for build in [key for key, *_ in BUILTIN if here(key)]:
+        for on in (True, False):
+            env, _ = command({**DEFAULTS, "consoles": dict(CONSOLE_CHOICE), "build": build, "nosam": on})
+            count += 1
+            if ("NOSAM" in env) != (build in XMEM and not on):
+                problems.append(f"NOSAM in {build} with nosam {on}")
     return problems, count
 
 
