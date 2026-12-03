@@ -32,6 +32,8 @@
 #       generation from victory-data/fidelityfx-2.4.0, Series S, on by default)
 #   COASTING_TREE=repo ./victory-play-coasting.sh          coasting as cloned, no frame generation
 #   COASTING_MESA=<dir in coasting/deps>                   another build of the patched driver (mesa-inst)
+#   COASTING_VKD3D=<dir in victory-data/dlls>              another build of vkd3d-proton (vkd3d-master), for a
+#       tree whose patches change it too; the DLLs beside the tree's exe are replaced when they differ
 #   COASTING_SETTINGS=upstream                             for a tree whose fast paths are no longer
 #       switches (lobomfz/VIctory-xmem 109cdb5, ./coast-latest.sh): none of run.sh's
 #       settings below, only the log, output size, panel and input ones, and its
@@ -55,13 +57,14 @@ EXE="$HERE/coasting/$TREE/target/x86_64-pc-windows-msvc/${COASTING_BUILD:-fast}/
 GAME="${VICTORY_GAME:-$HERE/game}"
 PROTON="$DATA/GE-Proton10-34-victory"
 ICD="$HERE/coasting/deps/${COASTING_MESA:-mesa-inst}/share/vulkan/icd.d/radeon_icd.x86_64.json"
+VKD3D="$DATA/dlls/${COASTING_VKD3D:-vkd3d-master}"
 SETTINGS="${COASTING_SETTINGS:-coasting}"
 fail() { echo "victory-play-coasting: $*" >&2; exit 1; }
 [ -f "$EXE" ] || fail "no $EXE (build coasting/$TREE first)"
 [ -f "$GAME/game_scarlett_master.exe" ] || fail "no title in $GAME (your own dump: a folder or link named \"game\" beside this file, or VICTORY_GAME)"
 [ -f "$ICD" ] || fail "no patched Mesa at $ICD"
 [ -x "$PROTON/files/bin/wine" ] || fail "no $PROTON"
-[ -f "$DATA/dlls/vkd3d-master/d3d12core.dll" ] || fail "no vkd3d-proton in $DATA/dlls/vkd3d-master"
+[ -f "$VKD3D/d3d12core.dll" ] || fail "no vkd3d-proton in $VKD3D"
 winpath() { echo "Z:${1//\//\\}"; }
 def() { local k="${1%%=*}"; [ -n "${!k+x}" ] || export "$1"; }
 
@@ -84,14 +87,19 @@ export VICTORY_GAME_DIR="$(winpath "$GAME")" VICTORY_CACHE_DIR="$(winpath "$CACH
 export VICTORY_DATA_DIR="$(winpath "$DATA/data")"
 # The DLLs beside the exe, found before the prefix's own.
 dir="$(dirname "$EXE")"
-cp -u "$DATA/dlls/vkd3d-master/d3d12.dll" "$DATA/dlls/vkd3d-master/d3d12core.dll" "$DATA/dlls/d3dcompiler_47.dll" "$dir/"
+for f in "$VKD3D/d3d12.dll" "$VKD3D/d3d12core.dll" "$DATA/dlls/d3dcompiler_47.dll"; do
+  cmp -s "$f" "$dir/${f##*/}" || cp "$f" "$dir/"
+done
 export WINEDLLOVERRIDES="mmdevapi=b;d3d12,d3d12core,dxgi=n,b;d3dcompiler_47=n,b;winemenubuilder.exe=d"
 export WINEFSYNC=1 WINEDEBUG="${WINEDEBUG:--all}"
 
 # coasting's run.sh, all modes (its unset of the frame generation settings
 # only where the build has none)
 export DISABLE_LSFGVK=1
-unset VICTORY_FIDELITYFX_FRAMEGEN VICTORY_FFX_FG MLFG_UPGRADE FSR_FG_WATERMARK
+unset VICTORY_FFX_FG MLFG_UPGRADE FSR_FG_WATERMARK
+# Upstream's own frame generation (b76f277, VICTORY_FIDELITYFX_FRAMEGEN=1 on
+# FSR 4's frames) stays for the trees that read it (coast-next).
+/usr/bin/grep -rqs VICTORY_FIDELITYFX_FRAMEGEN "$HERE/coasting/$TREE/crates" || unset VICTORY_FIDELITYFX_FRAMEGEN
 if [ "$TREE" = fg ]; then
   # Frame generation reads what the title gives its Series S upscaler: the
   # build refuses it on Series X ("VICTORY_FRAMEGEN requires Series S").

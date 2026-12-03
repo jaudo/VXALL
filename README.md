@@ -54,11 +54,11 @@ window. The package is the short one.
 
 ### With the package (Ubuntu 24.04)
 
-Download `vxall_0.4.0-1_all.deb` from the
+Download `vxall_0.4.1-1_all.deb` from the
 [releases](https://github.com/jaudo/VXALL/releases), then:
 
 ```sh
-sudo apt install ./vxall_0.4.0-1_all.deb
+sudo apt install ./vxall_0.4.1-1_all.deb
 vxall setup check                       # what is here and what is missing; changes nothing
 vxall setup all /path/to/your/dump      # downloads and builds the setup, in stages
 vxall run coast-main.sh shaders         # once: translates the title's shaders (no window)

@@ -32,31 +32,35 @@ EXE = os.path.join("target", "x86_64-pc-windows-msvc", "fast", "victory.exe")
 
 # key, launcher script, label, note, source tree (for its exe and commit)
 BUILDS = [
-    ("main", "coast-main.sh", "\u2605 Upstream VIctory-xmem, newest (cd811c1) + faces fix",
+    ("main", "coast-main.sh", "\u2605 Upstream VIctory-xmem cd811c1 + faces fix, call audio",
      "The one to play: 35 fps at 1080p on an RX 7900 XTX (bench, Series X, ray tracing off), faces right. "
-     "No frame generation.",
+     "With upstream's fix for silent phone callers (b69806a; not heard on this build yet). No frame generation.",
      "coasting/main"),
+    ("next", "coast-next.sh", "Upstream VIctory-xmem, latest (842767a)",
+     "Upstream's main of 2026-12-03, 212 commits past 37bb30f: AMD frame generation with FSR 4 (the HUD and "
+     "black bars kept with it), FSR 4 to the output size, the page mover no longer stalls the game, card "
+     "memory read by copies, BC7 textures read right, ray tracing fixes, particle light bounded indoors, "
+     "phone camera photos; since 241c79e detail presets, glass fixes, a frame cap, DualSense and DualShock 4, "
+     "the PC keyboard layout. Its own driver, vkd3d-proton and caches. On d044248, earlier: "
+     "Series X 34 fps at 1080p (bench, as the starred one); FSR 4 to 1440p with frame generation 25 fps "
+     "rendered (bench).",
+     "coasting/next"),
+    ("hwrt", "coast-hwrt.sh", "Upstream VIctory-xmem 37bb30f",
+     "17 commits past the starred one: ray tracing's node test by the card itself, callers audible on the phone "
+     "(heard here), upstream's own faces fix (not checked here yet). Its own driver, vkd3d-proton and caches. "
+     "A graphic error was seen in play here; its first minutes hitch more while memory moves to the card. "
+     "Not benched here yet.",
+     "coasting/hwrt"),
     ("coast", "coast-fg.sh", "coasting + FSR 4 / frame generation",
-     "The one with frame generation (Series S, FSR 4 quality): 35 fps rendered; faces wrong in dialogue.",
+     "The one with frame generation (Series S, FSR 4 quality): 35 fps rendered. With the starred build's faces "
+     "fix and upstream's fix for silent phone callers (neither seen or heard on this build yet).",
      "coasting/fg"),
     ("upstream", "coast-upstream.sh", "Upstream VIctory-xmem, as its author runs it",
      "Series X, the game's own upscaler at 2/3: 39 fps (bench), some draws dropped.",
      "coasting/upstream"),
-    ("latest", "coast-latest.sh", "Upstream VIctory-xmem, two commits older (109cdb5)",
+    ("latest", "coast-latest.sh", "Upstream VIctory-xmem 109cdb5, two commits before the starred one",
      "Series X: 32 fps at 1080p (bench, ray tracing off). Without the faces fix.",
      "coasting/latest"),
-    ("fsr", None, "Experimental + FSR / frame generation",
-     "Series S profile: renders below the output and is upscaled. About 21 fps rendered.",
-     "victory-exp-fg"),
-    ("rt", "victory-play-rt.sh", "FiveNine ray tracing + our changes",
-     "FiveNine's newest ray tracing fixes; FSR 4 and frame generation work on Series X here.",
-     "victory-rt"),
-    ("exp", "victory-play-exp.sh", "Experimental",
-     "Series X detail, our speed changes. About 21 fps, no generated frames.", "victory-exp"),
-    ("ox", "victory-play-ox.sh", "VIctory-ox", "The fork the experimental build starts from.", "victory-ox"),
-    ("new", "victory-play-new.sh", "Upstream victory-proton, newer tree", "victory-proton's newer tree.",
-     "victory-proton-new"),
-    ("old", "victory-play.sh", "Old fast build", "The first build we tuned.", "victory-7900xtx"),
 ]
 # The builds this file knows. BUILDS is the list the windows show: those of
 # them that are here (tree and launcher) and not hidden, then the added ones.
@@ -226,7 +230,54 @@ def restore_builds(save=True):
 load_builds()
 # The newest upstream trees: ray tracing as a setting (COAST_RT), FSR 4 only
 # to 3840x2160 on Series X (VICTORY_FSR_4K), no frame generation.
-XMEM = ("latest", "main")
+XMEM = ("latest", "main", "hwrt", "next")
+# Those of them whose FSR 4 goes to the output size (06c5657) and has frame
+# generation beside it (b76f277, VICTORY_FIDELITYFX_FRAMEGEN).
+FSR_ANY_SIZE = ("next",)
+# Those of them with upstream's settings of 842767a (2026-12-03): detail
+# presets and the RAGE 9 engine switches, the dust light bound, the glass
+# fixes, a frame cap, frame generation without the proxy swap chain, Sony
+# pads, rumble, the PC keyboard layout and skipping the intro. The game
+# program reads each of them (upstream's run.sh only sources the preset).
+NEWER = ("next",)
+# Detail presets: the tree's presets/<name>.conf, less what the window's own
+# rows set (the upscaler, FSR's quality and ray tracing).
+DETAILS = [("own", "Game's own"), ("potato", "Potato"), ("low", "Low"), ("medium", "Medium"), ("high", "High"),
+           ("ultra", "Ultra")]
+PRESET_SKIP = ("VICTORY_FSR_4K", "VICTORY_BVH_BUILDER")
+# The dust and particle light indoors, as a multiple of the light around (6fdd5b3; 1 by default).
+DUSTS = [("0", "Game's own"), ("0.5", "0.5×"), ("1", "1×"), ("2", "2×"), ("4", "4×")]
+# VICTORY_FRAME_INTERVAL_MS
+FPS_CAPS = [("own", "Game's own"), ("30", "30"), ("60", "60"), ("none", "No cap")]
+FPS_CAP_MS = {"30": "33.333", "60": "16.667", "none": "0"}
+PADS = [("xbox", "Xbox or other"), ("dualsense", "DualSense"), ("dualshock", "DualShock 4")]
+# A Sony pad's motors: VICTORY_RUMBLE_GAIN (2 by default), off: VICTORY_DUALSENSE_RUMBLE=0.
+RUMBLES = [("off", "Off"), ("1", "Light"), ("2", "Normal"), ("4", "Strong")]
+# The three glass fixes together (all shader translation switches: another
+# set of translated shaders and pipelines the first time).
+GLASS_ENV = {"VICTORY_GLASS_DITHER_OFF": "1", "VICTORY_GLASS_DIRT_OPACITY": "0.4", "VICTORY_KILL_CONTINUE": "1"}
+_PRESET_FILES = {}
+
+
+def detail_env(build, name):
+    """The variables of a detail preset in a build's tree (empty: none, or no such file)."""
+    path = os.path.join(HERE, TREES[build], "presets", name + ".conf")
+    if path not in _PRESET_FILES:
+        env = {}
+        try:
+            with open(path, encoding="utf-8") as file:
+                for line in file:
+                    m = re.fullmatch(r"\s*(VICTORY_[A-Z0-9_]+)=(\S*)\s*", line)
+                    if m and m.group(1) not in PRESET_SKIP:
+                        env[m.group(1)] = m.group(2)
+        except OSError:
+            pass
+        _PRESET_FILES[path] = env
+    return dict(_PRESET_FILES[path])
+
+
+# Those of them with borderless full screen (it came with fe13f18, after the "latest" tree).
+FULLSCREEN = ("main", "hwrt", "next")
 # The builds that play through victory-play-coasting.sh (sessions, prepared pipelines).
 COASTING = ("coast", "upstream") + XMEM
 # Those of them where preparing pipelines at start is a setting (the newest always does).
@@ -267,15 +318,17 @@ CONSOLES = [
     ("series-s", "Series S (lighter)"),
 ]
 # The builds with a choice of console, and their default.
-CONSOLE_CHOICE = {"main": "series-x", "coast": "series-s", "upstream": "series-x", "latest": "series-x",
-                  "rt": "series-x"}
+CONSOLE_CHOICE = {"main": "series-x", "hwrt": "series-x", "next": "series-x", "coast": "series-s", "upstream": "series-x",
+                  "latest": "series-x", "rt": "series-x"}
 # The ray tracing box is a setting of its own in each build that has one: on
 # unless turned off in FiveNine's, off unless turned on in the upstream trees.
-RT_VAR = {"rt": "rt", "latest": "rt_latest", "main": "rt_main"}
+RT_VAR = {"rt": "rt", "latest": "rt_latest", "main": "rt_main", "hwrt": "rt_hwrt", "next": "rt_next"}
 DEFAULTS = {"build": STARRED, "output": "1920x1080", "upscaler": "fsr4", "upscaler_xmem": "own",
             "preset": "quality", "scale": "default", "framegen": True, "rt": True, "rt_latest": False,
-            "rt_main": False, "consoles": dict(CONSOLE_CHOICE),
-            "panel": "default", "mouse": False, "fullscreen": False, "prepare": True, "session": True}
+            "rt_main": False, "rt_hwrt": False, "rt_next": False, "consoles": dict(CONSOLE_CHOICE),
+            "panel": "default", "mouse": False, "fullscreen": False, "prepare": True, "session": True,
+            "detail": "own", "dust": "1", "glass": False, "fps_cap": "own", "fg_direct": False, "pad": "xbox",
+            "rumble": "2", "kbm_pc": False, "skip_intro": False}
 # victory-session.sh's sessions.tsv
 SESSION_COLS = ["session", "profile", "world_min", "low1", "low10", "avg", "median", "top10", "hitches_min",
                 "screen_low10", "screen_avg", "screen_median", "screen_top10", "draws", "errors"]
@@ -297,11 +350,11 @@ def options(choice):
     if build in CONSOLE_CHOICE:
         console = choice["consoles"].get(build, CONSOLE_CHOICE[build])
     else:
-        console = "series-s" if build == "fsr" else "series-x"
+        console = "series-x"
     if build == "coast":
         # Its FSR 4 replaces the title's Series S upscaler.
         upscalers = ["fsr4", "own"] if console == "series-s" else ["own"]
-    elif build in ("fsr", "rt"):
+    elif build == "rt":
         upscalers = ["fsr4", "fsr3", "own"]
     elif build in XMEM:
         # Its FSR 4 is the PC library in place of the title's Series X one, to 4K.
@@ -310,15 +363,18 @@ def options(choice):
         upscalers = ["own"]
     asked = choice[upscaler_var(build)]
     upscaler = asked if asked in upscalers else upscalers[0]
-    fsr_4k = build in XMEM and upscaler == "fsr4"
+    fsr_4k = build in XMEM and upscaler == "fsr4" and build not in FSR_ANY_SIZE
     if build == "coast":
         # It reads what the title gives its Series S upscaler.
         framegen = console == "series-s"
     elif build == "rt":
         # FiveNine's frame generation runs only with its PC upscaler.
         framegen = upscaler != "own"
+    elif build in FSR_ANY_SIZE:
+        # Upstream's frame generation runs on FSR 4's frames.
+        framegen = upscaler == "fsr4" and "framegen" not in lacks
     else:
-        framegen = build == "fsr"
+        framegen = False
     return {
         "console": console,
         "console_choice": build in CONSOLE_CHOICE,
@@ -331,10 +387,18 @@ def options(choice):
         "framegen": framegen,
         "rt": build in RT_VAR and "rt" not in lacks,
         "mouse": build == "coast",
-        # Borderless full screen came with fe13f18, after the "latest" tree.
-        "fullscreen": build == "main" and "fullscreen" not in lacks,
+        "fullscreen": build in FULLSCREEN and "fullscreen" not in lacks,
         "prepare": build in PREPARE,
         "session": build in COASTING,
+        "detail": build in NEWER,
+        "dust": build in NEWER,
+        "glass": build in NEWER,
+        "fps_cap": build in NEWER,
+        "fg_direct": build in NEWER and framegen,
+        "pad": build in NEWER,
+        "rumble": build in NEWER and choice["pad"] != "xbox",
+        "kbm_pc": build in NEWER,
+        "skip_intro": build in NEWER,
     }
 
 
@@ -371,24 +435,39 @@ def remarks(choice, offered=None):
     offered = offered or options(choice)
     build = choice["build"]
     said = []
-    if build in XMEM:
+    if build in FSR_ANY_SIZE:
+        if offered["upscaler"] != "fsr4":
+            said.append("Frame generation needs FSR 4 in this build.")
+        elif offered["console"] != "series-x":
+            said.append("FSR 4 needs Series X here.")
+        if offered["upscaler"] == "fsr4":
+            said.append("FSR 4 to 1440p with frame generation: 25 fps rendered (bench, d044248).")
+        if choice[RT_VAR[build]]:
+            said.append("Ray tracing: " + rt_cost(build))
+    elif build in XMEM:
         said.append("No frame generation in this build" + elsewhere() + ".")
         if offered["upscaler"] == "fsr4":
             said.append("Its FSR 4 goes to 3840x2160 only, shown fitted to the screen; not tried on this machine yet.")
         elif offered["console"] != "series-x":
             said.append("FSR 4 needs Series X here.")
         if choice[RT_VAR[build]]:
-            said.append("Ray tracing: 24 fps against 35 in the bench (1080p)." if build == "main"
-                        else "Ray tracing: 31 fps against 32 in the bench (1080p).")
+            said.append("Ray tracing: " + rt_cost(build))
     return " ".join(said)
 
 
 # 3-minute bench at 1080p, the build's own settings: rendered fps without and
 # with ray tracing (None: not benched).
-BENCH = {"main": (35, 24), "latest": (32, 31), "coast": (35, None), "upstream": (39, None), "fsr": (21, None),
-         "exp": (21, None)}
+BENCH = {"main": (35, 24), "latest": (32, 31), "coast": (35, None), "upstream": (39, None)}
 # Settings of the upstream trees that no run on this machine has used yet.
 UNTRIED = "Not tried on this machine yet"
+
+
+def rt_cost(build):
+    """What ray tracing costs in a build, from its bench."""
+    off, on = BENCH.get(build, (None, None))
+    if not on:
+        return "not benched on this machine yet."
+    return f"{on} fps against {off} in the bench (1080p)."
 
 
 def elsewhere():
@@ -437,6 +516,8 @@ def reasons(choice, offered=None):
     if not offered["framegen"]:
         if added:
             why["framegen"] = "Not started from here yet for an added build."
+        elif build in FSR_ANY_SIZE:
+            why["framegen"] = "Needs FSR 4 in this build (Series X)."
         elif build in XMEM:
             why["framegen"] = "Not in this build" + elsewhere() + "."
         elif build == "coast":
@@ -450,12 +531,19 @@ def reasons(choice, offered=None):
     if not offered["mouse"]:
         why["mouse"] = "Only in the coasting build."
     if not offered["fullscreen"]:
-        why["fullscreen"] = "Not in this build." if added else "Only in the starred build."
+        why["fullscreen"] = "Not in this build."
     if not offered["prepare"]:
         why["prepare"] = ("This build always prepares them." if build in XMEM
                           else "Only in the coasting and upstream builds.")
     if not offered["session"]:
         why["session"] = "Only in the coasting and upstream builds."
+    for name in ("detail", "dust", "glass", "fps_cap", "pad", "kbm_pc", "skip_intro"):
+        if not offered[name]:
+            why[name] = "Only in the latest build."
+    if not offered["fg_direct"]:
+        why["fg_direct"] = ("Only with frame generation on." if build in NEWER else "Only in the latest build.")
+    if not offered["rumble"]:
+        why["rumble"] = ("Only for a DualSense or DualShock 4." if build in NEWER else "Only in the latest build.")
     return why
 
 
@@ -466,11 +554,16 @@ def notes(choice, offered=None):
     build = kind(choice["build"])
     said = {}
     if build in XMEM:
-        if offered["upscaler"] == "fsr4":
+        if offered["upscaler"] == "fsr4" and build not in FSR_ANY_SIZE:
             said["upscaler"] = "Goes to 3840x2160 only, shown fitted to the screen."
         if choice[RT_VAR[build]] and choice["build"] not in ADDED:
-            said["rt"] = ("24 fps against 35 in the bench (1080p)." if build == "main"
-                          else "31 fps against 32 in the bench (1080p).")
+            cost = rt_cost(build)
+            said["rt"] = cost[0].upper() + cost[1:]
+    if build in NEWER:
+        if choice["detail"] != "own":
+            said["detail"] = "Upscaler, FSR quality and ray tracing stay as set above."
+        if choice["glass"]:
+            said["glass"] = "The first start with it translates the shaders again: a few minutes more, a few GB."
     if choice["panel"] == "default" and build in COASTING:
         # victory-play-coasting.sh sets VICTORY_PANEL=1 when nothing else is asked.
         said["panel"] = "This build shows it unless you pick Hide."
@@ -495,7 +588,7 @@ def upscaler_list(choice, offered=None):
         else:
             state, why = "absent", "Not in this build."
         if key == "fsr4" and build in XMEM:
-            label = "AMD FSR 4 to 4K"
+            label = "AMD FSR 4" if build in FSR_ANY_SIZE else "AMD FSR 4 to 4K"
         listed.append({"key": key, "label": label, "state": state, "why": why})
     return listed
 
@@ -510,6 +603,9 @@ def describe(choice):
         tags["upscaler"] = UNTRIED
     if offered["fullscreen"]:
         tags["fullscreen"] = UNTRIED
+    for name in ("detail", "glass", "fps_cap", "fg_direct", "pad", "kbm_pc"):
+        if offered[name]:
+            tags[name] = UNTRIED
     return {
         "offered": offered,
         "why": reasons(choice, offered),
@@ -536,7 +632,8 @@ def profile(choice, offered, script):
     script's, and what differs from it. None: the script's own."""
     framegen = offered["framegen"] and choice["framegen"]
     base = {"coast-fg.sh": "coast-fg", "coast-fsr4.sh": "coast-fsr4", "coast-upstream.sh": "coast-upstream",
-            "coast-latest.sh": "coast-latest", "coast-main.sh": "coast-main"}.get(script)
+            "coast-latest.sh": "coast-latest", "coast-main.sh": "coast-main",
+            "coast-hwrt.sh": "coast-hwrt", "coast-next.sh": "coast-next"}.get(script)
     parts = []
     if base is None:
         base = "coast-own"
@@ -551,6 +648,8 @@ def profile(choice, offered, script):
             parts.append("rt")
         if offered["upscaler"] == "fsr4":
             parts.append("fsr4")
+        if build in FSR_ANY_SIZE and framegen:
+            parts.append("fg")
     if offered["console"] != CONSOLE_CHOICE[build]:
         parts.append(offered["console"].replace("-", ""))
     if offered["preset"] and choice["preset"] != "quality":
@@ -561,6 +660,14 @@ def profile(choice, offered, script):
         parts.append("scale" + choice["scale"])
     if offered["prepare"] and not choice["prepare"]:
         parts.append("noprep")
+    if offered["detail"] and choice["detail"] != "own":
+        parts.append(choice["detail"])
+    if offered["glass"] and choice["glass"]:
+        parts.append("glass")
+    if offered["fps_cap"] and choice["fps_cap"] != "own":
+        parts.append("cap" + choice["fps_cap"])
+    if offered["fg_direct"] and framegen and choice["fg_direct"]:
+        parts.append("direct")
     if not parts and base != "coast-own" and choice["build"] not in ADDED:
         return None
     return "-".join([base] + parts)
@@ -612,20 +719,38 @@ def command(choice):
                 env["COAST_RT"] = "1"
             if upscaler == "fsr4":
                 # The build takes 3840x2160 itself; VICTORY_OUTPUT says the same.
+                # The newest goes to VICTORY_OUTPUT, and to 4K without it.
                 env["VICTORY_FSR_4K"] = preset
+                if build in FSR_ANY_SIZE:
+                    env["VICTORY_OUTPUT"] = offered["output"]
+                    if framegen:
+                        env["VICTORY_FIDELITYFX_FRAMEGEN"] = "1"
             if offered["fullscreen"] and choice["fullscreen"]:
                 env["VICTORY_FULLSCREEN"] = "1"
-    elif build == "fsr":
-        if upscaler == "own":
-            script = "victory-play-exp-fr_on.sh"
-        else:
-            script = "victory-play-exp-fsr4.sh"
-            if upscaler == "fsr3":
-                env["VICTORY_FSR4_SERIES_S"] = "0"
-            if preset != "quality":
-                env["VICTORY_FSR"] = preset
-        if not framegen:
-            env["VICTORY_FRAMEGEN"] = "0"
+        if build in NEWER:
+            if choice["detail"] != "own":
+                env.update(detail_env(build, choice["detail"]))
+            if choice["dust"] != "1":
+                env["VICTORY_AMBIENT_ALPHA"] = choice["dust"]
+            if choice["glass"]:
+                env.update(GLASS_ENV)
+            if choice["fps_cap"] != "own":
+                env["VICTORY_FRAME_INTERVAL_MS"] = FPS_CAP_MS[choice["fps_cap"]]
+            if offered["fg_direct"] and framegen and choice["fg_direct"]:
+                env["VICTORY_FIDELITYFX_FRAMEGEN_DIRECT"] = "1"
+            if choice["pad"] == "dualsense":
+                env["VICTORY_DUALSENSE"] = "1"
+            elif choice["pad"] == "dualshock":
+                env["VICTORY_DUALSHOCK"] = "1"
+            if offered["rumble"]:
+                if choice["rumble"] == "off":
+                    env["VICTORY_DUALSENSE_RUMBLE"] = "0"
+                elif choice["rumble"] != "2":
+                    env["VICTORY_RUMBLE_GAIN"] = choice["rumble"]
+            if choice["kbm_pc"]:
+                env["VICTORY_KBM_PC"] = "1"
+            if choice["skip_intro"]:
+                env["VICTORY_SKIP_INTRO"] = "1"
     elif build == "rt":
         if not choice["rt"]:
             env["VICTORY_RT"] = "0"
@@ -678,8 +803,6 @@ def build_facts(build):
         exe = os.path.join(HERE, tree, EXE)
         if build in ADDED and ADDED[build]["build"] != "fast":
             exe = exe.replace(os.sep + "fast" + os.sep, os.sep + ADDED[build]["build"] + os.sep)
-        if build == "old" and not os.path.exists(exe):
-            exe = exe.replace(os.sep + "fast" + os.sep, os.sep + "diag" + os.sep)
         facts = {"tree": tree, "built": None, "commit": None, "subject": None}
         try:
             facts["built"] = time.strftime("%Y-%m-%d %H:%M", time.localtime(os.path.getmtime(exe)))
@@ -740,10 +863,21 @@ def clean(saved):
         "rt": [True, False],
         "rt_latest": [True, False],
         "rt_main": [True, False],
+        "rt_hwrt": [True, False],
+        "rt_next": [True, False],
         "mouse": [True, False],
         "fullscreen": [True, False],
         "prepare": [True, False],
         "session": [True, False],
+        "detail": [key for key, _ in DETAILS],
+        "dust": [key for key, _ in DUSTS],
+        "glass": [True, False],
+        "fps_cap": [key for key, _ in FPS_CAPS],
+        "fg_direct": [True, False],
+        "pad": [key for key, _ in PADS],
+        "rumble": [key for key, _ in RUMBLES],
+        "kbm_pc": [True, False],
+        "skip_intro": [True, False],
     }
     for name, values in allowed.items():
         # "is": 1 is not True here.
@@ -1025,9 +1159,10 @@ def every_choice(builds=None):
         build, output, console, upscaler, preset, scale, panel, framegen, rt, rt_latest, mouse, prepare, session = values
         # The upstream trees' own settings ride on ones those builds do not
         # read (the upscaler of three, frame generation, keyboard and mouse).
-        yield {"build": build, "output": output, "upscaler": upscaler,
+        yield {**DEFAULTS, "build": build, "output": output, "upscaler": upscaler,
                "upscaler_xmem": "fsr4" if upscaler == "fsr4" else "own", "preset": preset, "scale": scale,
                "panel": panel, "framegen": framegen, "rt": rt, "rt_latest": rt_latest, "rt_main": framegen,
+               "rt_hwrt": framegen, "rt_next": rt_latest,
                "mouse": mouse, "fullscreen": mouse, "prepare": prepare,
                "session": session, "consoles": {key: console for key in CONSOLE_CHOICE}}
 
@@ -1134,9 +1269,12 @@ def check():
         if "VICTORY_FSR_4K" in env:
             if env["VICTORY_FSR_4K"] not in PRESET_SCALE:
                 bad("FSR 4 preset")
-            if "VICTORY_CONSOLE" in env or env.get("VICTORY_OUTPUT") != "3840x2160" or "VICTORY_RENDER_SCALE" in env:
+            if ("VICTORY_CONSOLE" in env or "VICTORY_RENDER_SCALE" in env
+                    or env.get("VICTORY_OUTPUT") != ("3840x2160" if build not in FSR_ANY_SIZE else offered["output"])):
                 bad("FSR 4 to 4K off Series X, at another output or with a render scale")
-        if build != "main" and "VICTORY_FULLSCREEN" in env:
+        if "VICTORY_FIDELITYFX_FRAMEGEN" in env and (build not in FSR_ANY_SIZE or "VICTORY_FSR_4K" not in env):
+            bad("upstream's frame generation without its FSR 4")
+        if build not in FULLSCREEN and "VICTORY_FULLSCREEN" in env:
             bad("full screen in a build without it")
         if build in XMEM and (script != SCRIPTS[build] or (picked[RT_VAR[build]]) != ("COAST_RT" in env)):
             bad("the upstream tree's launcher or ray tracing")
@@ -1147,17 +1285,71 @@ def check():
             bad("profile name")
         seen.add(shown(picked))
     problems += check_added()
+    newer, count_newer = check_newer()
+    problems += newer
+    count += count_newer
     for problem in problems[:20]:
         print(problem)
     print(f"{count} combinations, {len(seen)} different commands, {len(problems)} problems")
     return not problems
 
 
+def check_newer():
+    """Every combination of the latest build's own settings, with and
+    without FSR 4 and frame generation: only the variables they stand for."""
+    problems, count = [], 0
+    ours = {"VICTORY_AMBIENT_ALPHA", "VICTORY_FRAME_INTERVAL_MS", "VICTORY_FIDELITYFX_FRAMEGEN_DIRECT",
+            "VICTORY_DUALSENSE", "VICTORY_DUALSHOCK", "VICTORY_DUALSENSE_RUMBLE", "VICTORY_RUMBLE_GAIN",
+            "VICTORY_KBM_PC", "VICTORY_SKIP_INTRO"} | set(GLASS_ENV)
+    for build in [b for b in NEWER if here(b)]:
+        for key, _ in DETAILS[1:]:
+            if not detail_env(build, key):
+                problems.append(f"no detail preset {key} in {TREES[build]}/presets")
+        ours_detail = set().union(*(detail_env(build, key) for key, _ in DETAILS[1:]))
+        for values in itertools.product(["own", "fsr4"], [True, False], [k for k, _ in DETAILS], [k for k, _ in DUSTS],
+                                        [True, False], [k for k, _ in FPS_CAPS], [True, False], [k for k, _ in PADS],
+                                        [k for k, _ in RUMBLES], [True, False], [True, False]):
+            up, fg, detail, dust, glass, cap, direct, pad, rumble, kbm, intro = values
+            picked = {**DEFAULTS, "consoles": dict(CONSOLE_CHOICE), "build": build, "upscaler_xmem": up,
+                      "framegen": fg, "detail": detail, "dust": dust, "glass": glass, "fps_cap": cap,
+                      "fg_direct": direct, "pad": pad, "rumble": rumble, "kbm_pc": kbm, "skip_intro": intro}
+            count += 1
+            env, _ = command(picked)
+
+            def bad(why):
+                problems.append(f"{why}: {shown(picked)}")
+
+            if any(k in env for k in PRESET_SKIP if k != "VICTORY_FSR_4K") or (
+                    "VICTORY_FSR_4K" in env and up != "fsr4"):
+                bad("a preset set the upscaler or ray tracing")
+            if ("VICTORY_FIDELITYFX_FRAMEGEN_DIRECT" in env) != (up == "fsr4" and fg and direct):
+                bad("direct frame generation")
+            if pad == "xbox" and any(k in env for k in ("VICTORY_DUALSENSE_RUMBLE", "VICTORY_RUMBLE_GAIN")):
+                bad("Sony rumble without a Sony pad")
+            if glass != all(env.get(k) == v for k, v in GLASS_ENV.items()):
+                bad("glass")
+            if detail != "own" and any(env.get(k) != v for k, v in detail_env(build, detail).items()):
+                bad("detail preset")
+            unknown = [k for k in env if k.startswith("VICTORY_") and k not in ours | ours_detail
+                       and k not in ("VICTORY_FSR_4K", "VICTORY_OUTPUT", "VICTORY_FIDELITYFX_FRAMEGEN")]
+            if unknown:
+                bad("unexpected " + ",".join(unknown))
+    for build in [key for key, *_ in BUILTIN if here(key) and key not in NEWER]:
+        env, _ = command({**DEFAULTS, "consoles": dict(CONSOLE_CHOICE), "build": build, "detail": "ultra",
+                          "glass": True, "pad": "dualsense", "rumble": "off", "kbm_pc": True, "skip_intro": True,
+                          "fps_cap": "60", "dust": "0"})
+        if any(k in env for k in {"VICTORY_DUALSENSE", "VICTORY_KBM_PC", "VICTORY_SKIP_INTRO",
+                                  "VICTORY_FRAME_INTERVAL_MS", "VICTORY_AMBIENT_ALPHA", "VICTORY_LOD_SCALE"}
+               | set(GLASS_ENV)):
+            problems.append(f"the latest build's settings in {build}")
+    return problems, count
+
+
 def list_all():
     for key, _, label, _, _ in BUILDS:
         base = {**DEFAULTS, "build": key, "consoles": dict(CONSOLE_CHOICE)}
         variants = [("", {})]
-        if key in ("coast", "fsr", "rt"):
+        if key in ("coast", "rt"):
             variants += [(", no frame generation", {"framegen": False}),
                          (", balanced", {"preset": "balanced"}),
                          (", the game's own upscaler", {"upscaler": "own"})]
@@ -1166,12 +1358,17 @@ def list_all():
         if key == "upstream":
             variants += [(", native 1080p", {"scale": "1.0"})]
         if key in XMEM:
+            to = "" if key in FSR_ANY_SIZE else " to 4K"
             variants += [(", ray tracing", {RT_VAR[key]: True}),
                          (", Series S", {"consoles": {**CONSOLE_CHOICE, key: "series-s"}}),
                          (", native 1080p", {"scale": "1.0"}),
-                         (", FSR 4 quality to 4K", {"upscaler_xmem": "fsr4"}),
-                         (", FSR 4 performance to 4K", {"upscaler_xmem": "fsr4", "preset": "performance"})]
-        if key == "main":
+                         (f", FSR 4 quality{to}", {"upscaler_xmem": "fsr4", "framegen": False}),
+                         (f", FSR 4 performance{to}", {"upscaler_xmem": "fsr4", "preset": "performance",
+                                                       "framegen": False})]
+        if key in FSR_ANY_SIZE:
+            variants += [(", FSR 4 quality + frame generation, 1440p",
+                          {"upscaler_xmem": "fsr4", "framegen": True, "output": "2560x1440"})]
+        if key in FULLSCREEN:
             variants += [(", 1440p full screen", {"output": "2560x1440", "fullscreen": True}),
                          (", 720p", {"output": "1280x720"}), (", 4K", {"output": "3840x2160"})]
         if key == "rt":

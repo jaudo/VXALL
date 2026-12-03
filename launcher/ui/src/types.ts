@@ -12,10 +12,21 @@ export type Choice = {
   rt: boolean;
   rt_latest: boolean;
   rt_main: boolean;
+  rt_hwrt: boolean;
+  rt_next: boolean;
   mouse: boolean;
   fullscreen: boolean;
   prepare: boolean;
   session: boolean;
+  detail: string;
+  dust: string;
+  glass: boolean;
+  fps_cap: string;
+  fg_direct: boolean;
+  pad: string;
+  rumble: string;
+  kbm_pc: boolean;
+  skip_intro: boolean;
   consoles: Record<string, string>;
 };
 
@@ -34,6 +45,15 @@ export type Offered = {
   fullscreen: boolean;
   prepare: boolean;
   session: boolean;
+  detail: boolean;
+  dust: boolean;
+  glass: boolean;
+  fps_cap: boolean;
+  fg_direct: boolean;
+  pad: boolean;
+  rumble: boolean;
+  kbm_pc: boolean;
+  skip_intro: boolean;
 };
 
 export type Facts = { tree: string; built: string | null; commit: string | null; subject: string | null };
@@ -117,6 +137,11 @@ export type Init = {
   scales: Pair[];
   panels: Pair[];
   consoles: Pair[];
+  details: Pair[];
+  dusts: Pair[];
+  fps_caps: Pair[];
+  pads: Pair[];
+  rumbles: Pair[];
   choice: Choice;
   described: Described;
   status: Status;

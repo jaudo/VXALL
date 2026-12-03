@@ -39,9 +39,9 @@ BRAND = {"name": "VXALL", "long": "VIctory xmem AMD Linux Launcher", "id": "loca
 KINDS = {"jpg": "image/jpeg", "jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 # The names the builds go by in the window (the profile scripts', where there is one).
-SHORT = {"main": "coast-main", "coast": "coast-fg", "upstream": "coast-upstream", "latest": "coast-latest",
-         "fsr": "exp-fsr", "rt": "fivenine-rt", "exp": "experimental", "ox": "victory-ox", "new": "proton-new",
-         "old": "old-fast"}
+SHORT = {"main": "coast-main", "hwrt": "coast-hwrt", "coast": "coast-fg", "upstream": "coast-upstream",
+         "latest": "coast-latest", "fsr": "exp-fsr", "rt": "fivenine-rt", "exp": "experimental", "ox": "victory-ox",
+         "new": "proton-new", "old": "old-fast"}
 FAKES = ("ready", "running", "starting", "external", "session", "closing", "stuck", "gone")
 METHODS = ("init", "describe", "play", "status", "sessions", "open_sessions", "open_log", "copy", "stats", "close_game",
            "builds")
@@ -194,6 +194,11 @@ class Bridge:
             "scales": pairs(gui.SCALES),
             "panels": pairs(gui.PANELS),
             "consoles": pairs(gui.CONSOLES),
+            "details": pairs(gui.DETAILS),
+            "dusts": pairs(gui.DUSTS),
+            "fps_caps": pairs(gui.FPS_CAPS),
+            "pads": pairs(gui.PADS),
+            "rumbles": pairs(gui.RUMBLES),
             "choice": choice,
             "described": gui.describe(choice),
             "status": self.status(),

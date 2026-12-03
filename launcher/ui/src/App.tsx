@@ -379,6 +379,15 @@ export function App() {
               <Row title="Resolution" about="The size the game puts on screen." why={why.output}>
                 <Segmented label="Resolution" options={init.outputs} value={offered.output} disabled={!offered.output_choice} onPick={(key) => change({ output: key })} />
               </Row>
+              <Row
+                title="Detail level"
+                about="Upstream's presets: shadows, draw distance, trees, grass and fog together. Potato is the lightest."
+                note={notes.detail}
+                why={why.detail}
+                tag={tags.detail}
+              >
+                <Segmented label="Detail level" options={init.details} value={choice.detail} disabled={!offered.detail} onPick={(key) => change({ detail: key })} />
+              </Row>
               <Row title="Console detail" about="Series X: more detail. Series S: lighter." why={why.console}>
                 <Segmented
                   label="Console detail"
@@ -406,6 +415,29 @@ export function App() {
               </Row>
               <Row title="Frame generation" about="About twice the frames on screen." why={why.framegen}>
                 <Switch label="Frame generation" on={offered.framegen && choice.framegen} disabled={!offered.framegen} onChange={(on) => change({ framegen: on })} />
+              </Row>
+              <Row
+                title="Direct frame generation"
+                about="Generated frames go straight to the screen, without the extra swap chain: may cut latency."
+                why={why.fg_direct}
+                tag={tags.fg_direct}
+              >
+                <Switch label="Direct frame generation" on={offered.fg_direct && choice.fg_direct} disabled={!offered.fg_direct} onChange={(on) => change({ fg_direct: on })} />
+              </Row>
+              <Row title="Frame cap" about="The most frames a second the game makes." why={why.fps_cap} tag={tags.fps_cap}>
+                <Segmented label="Frame cap" options={init.fps_caps} value={choice.fps_cap} disabled={!offered.fps_cap} onPick={(key) => change({ fps_cap: key })} />
+              </Row>
+              <Row title="Dust and particle light" about="How bright dust and particles glow indoors, against the light around them." why={why.dust}>
+                <Segmented label="Dust and particle light" options={init.dusts} value={choice.dust} disabled={!offered.dust} onPick={(key) => change({ dust: key })} />
+              </Row>
+              <Row
+                title="Glass fixes"
+                about="No screen-door speckle on glass, lighter dirt on windows."
+                note={notes.glass}
+                why={why.glass}
+                tag={tags.glass}
+              >
+                <Switch label="Glass fixes" on={offered.glass && choice.glass} disabled={!offered.glass} onChange={(on) => change({ glass: on })} />
               </Row>
             </>
           )}
@@ -439,6 +471,20 @@ export function App() {
               <h2>Input</h2>
               <Row title="Keyboard and mouse look" about="Grabs the mouse; F2, F6 or ` frees it." why={why.mouse}>
                 <Switch label="Keyboard and mouse look" on={offered.mouse && choice.mouse} disabled={!offered.mouse} onChange={(on) => change({ mouse: on })} />
+              </Row>
+              <Row title="PC keyboard layout" about="WASD to move, the mouse to look once locked (F2, F6 or `); Esc frees it." why={why.kbm_pc} tag={tags.kbm_pc}>
+                <Switch label="PC keyboard layout" on={offered.kbm_pc && choice.kbm_pc} disabled={!offered.kbm_pc} onChange={(on) => change({ kbm_pc: on })} />
+              </Row>
+              <h2>Controller</h2>
+              <Row title="Controller" about="DualSense on USB: light bar, adaptive triggers and haptics. DualShock 4: light bar." why={why.pad} tag={tags.pad}>
+                <Segmented label="Controller" options={init.pads} value={choice.pad} disabled={!offered.pad} onPick={(key) => change({ pad: key })} />
+              </Row>
+              <Row title="Rumble" about="The strength of the motors of a Sony controller." why={why.rumble}>
+                <Segmented label="Rumble" options={init.rumbles} value={choice.rumble} disabled={!offered.rumble} onPick={(key) => change({ rumble: key })} />
+              </Row>
+              <h2>Start</h2>
+              <Row title="Skip the intro" about="Straight past the logos and the intro film." why={why.skip_intro}>
+                <Switch label="Skip the intro" on={offered.skip_intro && choice.skip_intro} disabled={!offered.skip_intro} onChange={(on) => change({ skip_intro: on })} />
               </Row>
             </>
           )}
