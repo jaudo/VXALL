@@ -36,12 +36,13 @@ BUILDS = [
      "The one to play: 35 fps at 1080p on an RX 7900 XTX (bench, Series X, ray tracing off), faces right. "
      "With upstream's fix for silent phone callers (b69806a; not heard on this build yet). No frame generation.",
      "coasting/main"),
-    ("next", "coast-next.sh", "Upstream VIctory-xmem, latest (842767a)",
-     "Upstream's main of 2026-12-03, 212 commits past 37bb30f: AMD frame generation with FSR 4 (the HUD and "
+    ("next", "coast-next.sh", "Upstream VIctory-xmem, latest (8bf4878)",
+     "Upstream's main of 2026-12-05, 416 commits past 37bb30f: AMD frame generation with FSR 4 (the HUD and "
      "black bars kept with it), FSR 4 to the output size, the page mover no longer stalls the game, card "
      "memory read by copies, BC7 textures read right, ray tracing fixes, particle light bounded indoors, "
      "phone camera photos; since 241c79e detail presets, glass fixes, a frame cap, DualSense and DualShock 4, "
-     "the PC keyboard layout. Its own driver, vkd3d-proton and caches. On d044248, earlier: "
+     "the PC keyboard layout; since 842767a FSR 4's shade brightness on RX 7000 (two switches), less gray texture "
+     "flicker, HDR10 output, shorter shader memory loads. Its own driver, vkd3d-proton and caches. On d044248, earlier: "
      "Series X 34 fps at 1080p (bench, as the starred one); FSR 4 to 1440p with frame generation 25 fps "
      "rendered (bench).",
      "coasting/next"),
@@ -256,6 +257,30 @@ RUMBLES = [("off", "Off"), ("1", "Light"), ("2", "Normal"), ("4", "Strong")]
 # The three glass fixes together (all shader translation switches: another
 # set of translated shaders and pipelines the first time).
 GLASS_ENV = {"VICTORY_GLASS_DITHER_OFF": "1", "VICTORY_GLASS_DIRT_OPACITY": "0.4", "VICTORY_KILL_CONTINUE": "1"}
+# What a shader translation switch costs the first time (a set of translated
+# shaders and prepared pipelines of its own: ~1 min and ~6 min here, 8.5 GB).
+TRANSLATE_AGAIN = ("The first start with it translates the shaders and prepares the pipelines again: "
+                   "several minutes more and about 8 GB.")
+# Those of them with upstream's settings of 8bf4878 (2026-12-05): FSR 4's
+# shade on RX 7000 (d08a2f5, 66ca20c), the size of Series X's streaming heap
+# (48c465c) and four experimental switches (0e8e798, 294219a, e09d42e,
+# 34b9685). Not its HDR10 (f3520eb): that needs the game shown through
+# gamescope with HDR on, which this launch chain does not do, and the
+# title would render HDR for an SDR screen.
+NEWEST = ("next",)
+# FSR 4's INT8 build (RX 7000) darkens the shade: the upscaler without its
+# own exposure brings 80-90% of it back, a pre-exposure of 0.25 beside that
+# the rest. The title's own upscaling only, not frame generation.
+FSR_SHADES = [("own", "Game's own"), ("brighter", "Brighter"), ("level", "As without FSR")]
+FSR_SHADE_ENV = {"own": {}, "brighter": {"VICTORY_FSR_AUTO_EXPOSURE": "0"},
+                 "level": {"VICTORY_FSR_AUTO_EXPOSURE": "0", "VICTORY_FSR_PRE_EXPOSURE": "0.25"}}
+# VICTORY_TILE_HEAP_MB: Series X's streaming heap, the title's 6236 MiB; 3977 is Series S's.
+TILE_HEAPS = [("own", "Game's own"), ("5500", "5500 MiB"), ("5000", "5000 MiB"), ("4500", "4500 MiB"),
+              ("3977", "3977 MiB")]
+# VICTORY_RECORD_PLACES. It and VICTORY_RECORD_RANGES are shader translation switches.
+RECORD_PLACES = [("off", "Off"), ("1", "Textures"), ("2", "Textures and typed buffers")]
+EXPERIMENTS = {"keep_cmd": "VICTORY_KEEP_HOST_BUFFERS", "one_call": "VICTORY_PARTS_ONE_CALL",
+               "rec_ranges": "VICTORY_RECORD_RANGES"}
 _PRESET_FILES = {}
 
 
@@ -328,7 +353,8 @@ DEFAULTS = {"build": STARRED, "output": "1920x1080", "upscaler": "fsr4", "upscal
             "rt_main": False, "rt_hwrt": False, "rt_next": False, "consoles": dict(CONSOLE_CHOICE),
             "panel": "default", "mouse": False, "fullscreen": False, "prepare": True, "session": True,
             "detail": "own", "dust": "1", "glass": False, "fps_cap": "own", "fg_direct": False, "pad": "xbox",
-            "rumble": "2", "kbm_pc": False, "skip_intro": False, "nosam": True}
+            "rumble": "2", "kbm_pc": False, "skip_intro": False, "nosam": True, "fsr_shade": "own",
+            "tile_heap": "own", "keep_cmd": False, "one_call": False, "rec_ranges": False, "rec_places": "off"}
 # victory-session.sh's sessions.tsv
 SESSION_COLS = ["session", "profile", "world_min", "low1", "low10", "avg", "median", "top10", "hitches_min",
                 "screen_low10", "screen_avg", "screen_median", "screen_top10", "draws", "errors"]
@@ -401,6 +427,12 @@ def options(choice):
         "rumble": build in NEWER and choice["pad"] != "xbox",
         "kbm_pc": build in NEWER,
         "skip_intro": build in NEWER,
+        "fsr_shade": build in NEWEST and upscaler == "fsr4",
+        "tile_heap": build in NEWEST and console == "series-x",
+        "keep_cmd": build in NEWEST,
+        "one_call": build in NEWEST,
+        "rec_ranges": build in NEWEST,
+        "rec_places": build in NEWEST,
     }
 
 
@@ -548,6 +580,14 @@ def reasons(choice, offered=None):
         why["fg_direct"] = ("Only with frame generation on." if build in NEWER else "Only in the latest build.")
     if not offered["rumble"]:
         why["rumble"] = ("Only for a DualSense or DualShock 4." if build in NEWER else "Only in the latest build.")
+    for name in ("keep_cmd", "one_call", "rec_ranges", "rec_places"):
+        if not offered[name]:
+            why[name] = "Only in the latest build."
+    if not offered["fsr_shade"]:
+        why["fsr_shade"] = "Only with FSR 4." if build in NEWEST else "Only in the latest build."
+    if not offered["tile_heap"]:
+        why["tile_heap"] = ("Only on Series X; Series S has the smaller heap already." if build in NEWEST
+                            else "Only in the latest build.")
     return why
 
 
@@ -567,7 +607,16 @@ def notes(choice, offered=None):
         if choice["detail"] != "own":
             said["detail"] = "Upscaler, FSR quality and ray tracing stay as set above."
         if choice["glass"]:
-            said["glass"] = "The first start with it translates the shaders again: a few minutes more, a few GB."
+            said["glass"] = TRANSLATE_AGAIN
+    if build in NEWEST:
+        if offered["fsr_shade"] and choice["fsr_shade"] != "own" and offered["framegen"] and choice["framegen"]:
+            said["fsr_shade"] = "With frame generation on, some runs still come out dark (upstream's measure)."
+        if offered["tile_heap"] and choice["tile_heap"] != "own":
+            said["tile_heap"] = "Less RAM; the game may load textures late or blurry, or have problems Series S has not."
+        if choice["rec_ranges"]:
+            said["rec_ranges"] = TRANSLATE_AGAIN
+        if choice["rec_places"] != "off":
+            said["rec_places"] = TRANSLATE_AGAIN
     if choice["panel"] == "default" and build in COASTING:
         # victory-play-coasting.sh sets VICTORY_PANEL=1 when nothing else is asked.
         said["panel"] = "This build shows it unless you pick Hide."
@@ -607,7 +656,8 @@ def describe(choice):
         tags["upscaler"] = UNTRIED
     if offered["fullscreen"]:
         tags["fullscreen"] = UNTRIED
-    for name in ("detail", "glass", "fps_cap", "fg_direct", "pad", "kbm_pc"):
+    for name in ("detail", "glass", "fps_cap", "fg_direct", "pad", "kbm_pc", "fsr_shade", "tile_heap", "keep_cmd",
+                 "one_call", "rec_ranges", "rec_places"):
         if offered[name]:
             tags[name] = UNTRIED
     return {
@@ -674,6 +724,15 @@ def profile(choice, offered, script):
         parts.append("cap" + choice["fps_cap"])
     if offered["fg_direct"] and framegen and choice["fg_direct"]:
         parts.append("direct")
+    if offered["fsr_shade"] and choice["fsr_shade"] != "own":
+        parts.append({"brighter": "fsrbright", "level": "fsrlevel"}[choice["fsr_shade"]])
+    if offered["tile_heap"] and choice["tile_heap"] != "own":
+        parts.append("heap" + choice["tile_heap"])
+    for name, part in (("keep_cmd", "keepcmd"), ("one_call", "onecall"), ("rec_ranges", "ranges")):
+        if offered[name] and choice[name]:
+            parts.append(part)
+    if offered["rec_places"] and choice["rec_places"] != "off":
+        parts.append("places" + choice["rec_places"])
     if not parts and base != "coast-own" and choice["build"] not in ADDED:
         return None
     return "-".join([base] + parts)
@@ -757,6 +816,16 @@ def command(choice):
                 env["VICTORY_KBM_PC"] = "1"
             if choice["skip_intro"]:
                 env["VICTORY_SKIP_INTRO"] = "1"
+        if build in NEWEST:
+            if offered["fsr_shade"]:
+                env.update(FSR_SHADE_ENV[choice["fsr_shade"]])
+            if offered["tile_heap"] and choice["tile_heap"] != "own":
+                env["VICTORY_TILE_HEAP_MB"] = choice["tile_heap"]
+            for name, var in EXPERIMENTS.items():
+                if choice[name]:
+                    env[var] = "1"
+            if choice["rec_places"] != "off":
+                env["VICTORY_RECORD_PLACES"] = choice["rec_places"]
     elif build == "rt":
         if not choice["rt"]:
             env["VICTORY_RT"] = "0"
@@ -887,6 +956,12 @@ def clean(saved):
         "kbm_pc": [True, False],
         "skip_intro": [True, False],
         "nosam": [True, False],
+        "fsr_shade": [key for key, _ in FSR_SHADES],
+        "tile_heap": [key for key, _ in TILE_HEAPS],
+        "keep_cmd": [True, False],
+        "one_call": [True, False],
+        "rec_ranges": [True, False],
+        "rec_places": [key for key, _ in RECORD_PLACES],
     }
     for name, values in allowed.items():
         # "is": 1 is not True here.
@@ -1357,6 +1432,54 @@ def check_newer():
             count += 1
             if ("NOSAM" in env) != (build in XMEM and not on):
                 problems.append(f"NOSAM in {build} with nosam {on}")
+    newest, count_newest = check_newest()
+    return problems + newest, count + count_newest
+
+
+def check_newest():
+    """Every combination of the settings of 8bf4878, with and without FSR 4,
+    on either console: only the variables they stand for, and only where
+    they apply."""
+    problems, count = [], 0
+    ours = {"VICTORY_FSR_AUTO_EXPOSURE", "VICTORY_FSR_PRE_EXPOSURE", "VICTORY_TILE_HEAP_MB",
+            "VICTORY_RECORD_PLACES"} | set(EXPERIMENTS.values())
+    for build in [b for b in NEWEST if here(b)]:
+        for values in itertools.product(["series-x", "series-s"], ["own", "fsr4"], [True, False],
+                                        [k for k, _ in FSR_SHADES], [k for k, _ in TILE_HEAPS], [True, False],
+                                        [True, False], [True, False], [k for k, _ in RECORD_PLACES]):
+            console, up, fg, shade, heap, keep, one, ranges, places = values
+            picked = {**DEFAULTS, "consoles": {**CONSOLE_CHOICE, build: console}, "build": build,
+                      "upscaler_xmem": up, "framegen": fg, "fsr_shade": shade, "tile_heap": heap,
+                      "keep_cmd": keep, "one_call": one, "rec_ranges": ranges, "rec_places": places}
+            count += 1
+            env, _ = command(picked)
+            offered = options(picked)
+
+            def bad(why):
+                problems.append(f"{why}: {shown(picked)}")
+
+            fsr4 = offered["upscaler"] == "fsr4"
+            if {k: env[k] for k in env if k.startswith("VICTORY_FSR_") and k != "VICTORY_FSR_4K"} != (
+                    FSR_SHADE_ENV[shade] if fsr4 else {}):
+                bad("FSR 4's shade")
+            if env.get("VICTORY_TILE_HEAP_MB") != (heap if console == "series-x" and heap != "own" else None):
+                bad("streaming heap")
+            for name, var in EXPERIMENTS.items():
+                if (env.get(var) == "1") != picked[name]:
+                    bad(var)
+            if env.get("VICTORY_RECORD_PLACES") != (None if places == "off" else places):
+                bad("VICTORY_RECORD_PLACES")
+            name = env.get("COASTING_PROFILE") or ""
+            if (("keepcmd" in name) != keep or ("onecall" in name) != one or ("ranges" in name) != ranges
+                    or ("places" in name) != (places != "off")):
+                bad("profile name")
+    for build in [key for key, *_ in BUILTIN if here(key) and key not in NEWEST]:
+        env, _ = command({**DEFAULTS, "consoles": dict(CONSOLE_CHOICE), "build": build, "upscaler_xmem": "fsr4",
+                          "fsr_shade": "level", "tile_heap": "3977", "keep_cmd": True, "one_call": True,
+                          "rec_ranges": True, "rec_places": "2"})
+        count += 1
+        if any(k in env for k in ours):
+            problems.append(f"the settings of 8bf4878 in {build}")
     return problems, count
 
 

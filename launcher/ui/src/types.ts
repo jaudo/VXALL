@@ -28,6 +28,12 @@ export type Choice = {
   kbm_pc: boolean;
   skip_intro: boolean;
   nosam: boolean;
+  fsr_shade: string;
+  tile_heap: string;
+  keep_cmd: boolean;
+  one_call: boolean;
+  rec_ranges: boolean;
+  rec_places: string;
   consoles: Record<string, string>;
 };
 
@@ -56,6 +62,12 @@ export type Offered = {
   kbm_pc: boolean;
   skip_intro: boolean;
   nosam: boolean;
+  fsr_shade: boolean;
+  tile_heap: boolean;
+  keep_cmd: boolean;
+  one_call: boolean;
+  rec_ranges: boolean;
+  rec_places: boolean;
 };
 
 export type Facts = { tree: string; built: string | null; commit: string | null; subject: string | null };
@@ -144,6 +156,9 @@ export type Init = {
   fps_caps: Pair[];
   pads: Pair[];
   rumbles: Pair[];
+  fsr_shades: Pair[];
+  tile_heaps: Pair[];
+  record_places: Pair[];
   choice: Choice;
   described: Described;
   status: Status;

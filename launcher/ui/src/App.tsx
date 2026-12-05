@@ -405,6 +405,15 @@ export function App() {
               <Row title="FSR quality" about="Lower renders fewer pixels: faster, softer." why={why.preset}>
                 <Segmented label="FSR quality" options={init.presets} value={choice.preset} disabled={!offered.preset} onPick={(key) => change({ preset: key })} />
               </Row>
+              <Row
+                title="FSR 4 shade"
+                about="FSR 4's build for RX 7000 cards makes shaded places darker. Brighter brings most of it back; As without FSR all of it. The upscaling only, not frame generation."
+                note={notes.fsr_shade}
+                why={why.fsr_shade}
+                tag={tags.fsr_shade}
+              >
+                <Segmented label="FSR 4 shade" options={init.fsr_shades} value={choice.fsr_shade} disabled={!offered.fsr_shade} onPick={(key) => change({ fsr_shade: key })} />
+              </Row>
               <Row title="Render scale" about="The share of the output size the game renders." why={why.scale}>
                 <Segmented label="Render scale" options={init.scales} value={choice.scale} disabled={!offered.scale} onPick={(key) => change({ scale: key })} />
               </Row>
@@ -521,6 +530,29 @@ export function App() {
                 why={why.nosam}
               >
                 <Switch label="Driver work lists in system memory (nosam)" on={offered.nosam && choice.nosam} disabled={!offered.nosam} onChange={(on) => change({ nosam: on })} />
+              </Row>
+              <h2>Memory</h2>
+              <Row
+                title="Streaming memory"
+                about="The game's texture streaming cache on Series X, 6236 MiB of RAM; 3977 MiB is Series S's. Smaller for PCs with 16 GB of RAM."
+                note={notes.tile_heap}
+                why={why.tile_heap}
+                tag={tags.tile_heap}
+              >
+                <Segmented label="Streaming memory" options={init.tile_heaps} value={choice.tile_heap} disabled={!offered.tile_heap} onPick={(key) => change({ tile_heap: key })} />
+              </Row>
+              <h2>Experimental</h2>
+              <Row title="Keep command memory" about="The game's command memory is kept instead of made again as it ages, while the card's memory is within its budget." why={why.keep_cmd} tag={tags.keep_cmd}>
+                <Switch label="Keep command memory" on={offered.keep_cmd && choice.keep_cmd} disabled={!offered.keep_cmd} onChange={(on) => change({ keep_cmd: on })} />
+              </Row>
+              <Row title="Joined GPU submissions" about="A submission's joined parts go to the card in one call: fewer submissions to the kernel each frame. Needs enhanced barriers." why={why.one_call} tag={tags.one_call}>
+                <Switch label="Joined GPU submissions" on={offered.one_call && choice.one_call} disabled={!offered.one_call} onChange={(on) => change({ one_call: on })} />
+              </Row>
+              <Row title="Faster buffer lookup" about="Shaders read buffers by the range their record carries." note={notes.rec_ranges} why={why.rec_ranges} tag={tags.rec_ranges}>
+                <Switch label="Faster buffer lookup" on={offered.rec_ranges && choice.rec_ranges} disabled={!offered.rec_ranges} onChange={(on) => change({ rec_ranges: on })} />
+              </Row>
+              <Row title="Faster texture lookup" about="Shaders find a texture where its record says instead of looking it up by key." note={notes.rec_places} why={why.rec_places} tag={tags.rec_places}>
+                <Segmented label="Faster texture lookup" options={init.record_places} value={choice.rec_places} disabled={!offered.rec_places} onPick={(key) => change({ rec_places: key })} />
               </Row>
               <h2>This build</h2>
               <dl className="facts">
